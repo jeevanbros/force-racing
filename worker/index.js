@@ -3,7 +3,6 @@ import { publicConfig } from './settings.js';
 import { submit, googleForm } from './submissions.js';
 import { webhook, housekeeping } from './telegram.js';
 import { adminApi, adminPage } from './admin.js';
-import { handlePortalApi } from './portal.js';
 import { 
   requestCheckerAccess, 
   handleCheckerStatus,
@@ -37,14 +36,6 @@ export function formatDriveUrl(url) {
 
 export async function route(request, env, ctx) {
   const url = new URL(request.url), path = url.pathname;
-  // Route /portal and /portal.html to static pit wall portal assets
-  if (path === '/portal' || path === '/portal.html') {
-    return env.ASSETS.fetch(request);
-  }
-  if (path === '/pitwall' || path === '/pit-wall') {
-    url.pathname = '/portal';
-    return Response.redirect(url.toString(), 302);
-  }
   if (path === '/admin' || path.startsWith('/admin/')) return adminPage(request, env);
   if (path.startsWith('/api/admin/')) return adminApi(request, env, ctx);
   if (path === '/api/public/config' && request.method === 'GET') return json(await publicConfig(env, request));
@@ -166,7 +157,6 @@ export async function route(request, env, ctx) {
   if (path === '/api/submissions' && request.method === 'POST') return submit(request, env, ctx);
   if (path === '/api/integrations/google-forms' && request.method === 'POST') return googleForm(request, env, ctx);
   if (path === '/api/telegram/webhook' && request.method === 'POST') return webhook(request, env, ctx);
-  if (path.startsWith('/api/portal/')) return handlePortalApi(request, env, ctx);
   if (path.startsWith('/api/')) throw new HttpError(404, 'API route not found.');
   if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, 'Method not allowed.', { Allow: 'GET, HEAD' });
   return env.ASSETS.fetch(request);
