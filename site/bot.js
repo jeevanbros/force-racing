@@ -200,7 +200,7 @@
         <button class="btn icon mob-menu-btn" id="back-m" aria-label="Menu">&#9776;</button>
         <div class="msgs" id="msgs">${st.messages.map(m => `
           <div class="msg-row ${m.sender}">
-            ${m.sender === 'bot' ? `<img class="msg-av" src="${LOGO}" alt="FR">` : ''}
+            ${m.sender === 'bot' ? `<img class="msg-av" data-bot-info="1" src="${LOGO}" alt="FR" title="Force Racing Bot Info">` : ''}
             <div class="msg">${md(m.text)}
               ${m.inline_keyboard ? `<div class="ikb">${m.inline_keyboard.map(row => `<div class="ikb-row">${row.map(b => b.url
                 ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="${b.url.includes('wa.me') || b.url.includes('whatsapp.com') ? 'wa' : ''}">${esc(b.text)}</a>`
@@ -240,6 +240,11 @@
       const d = await api('/api/bot/threads?thread_id=' + encodeURIComponent(b.dataset.delTh), { method: 'DELETE' });
       if (st.thread?.id === b.dataset.delTh) st.thread = d.thread;
       await loadChat();
+    });
+    document.querySelectorAll('[data-bot-info]').forEach(el => el.onclick = (e) => {
+      e.stopPropagation();
+      st.modal = 'bot_info';
+      render();
     });
     document.querySelectorAll('[data-del-msg]').forEach(b => b.onclick = async () => {
       st.messages = st.messages.filter(m => m.id !== b.dataset.delMsg);
@@ -299,6 +304,33 @@
           <button class="btn" id="cls-m" style="width:100%;padding:10px">Close</button>
         </div></div></div>`;
     }
+    if (st.modal === 'bot_info') {
+      return `<div class="modal-bg"><div class="modal">
+        <div style="display:flex;align-items:center;gap:14px">
+          <img src="${LOGO}" alt="Force Racing Bot" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2px solid var(--fr)">
+          <div>
+            <h3 style="margin:0;display:flex;align-items:center;gap:6px">Force Racing Bot <span style="font-size:.72rem;padding:2px 7px;border-radius:99px;background:rgba(0,240,255,.15);color:var(--ac)">BOT</span></h3>
+            <div style="font-size:.82rem;color:var(--mu);margin-top:2px">@ForceRacing_bot · KITS Warangal</div>
+          </div>
+        </div>
+        <div class="bot-sec">
+          <div class="bot-sec-lbl">Bio</div>
+          <div style="font-size:.88rem;line-height:1.5;color:var(--tx)">Official Force Racing Formula Student dispatch bot. Delivers live recruitment applications, sponsorships, and workshop inquiries, and verifies trackside QR passes.</div>
+        </div>
+        <div class="bot-sec">
+          <div class="bot-sec-lbl">QR Code Scanner</div>
+          <div style="font-size:.82rem;color:var(--mu);margin-bottom:10px">Scan a Force Racing Trackside Pass or any QR code with your camera.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn pri" type="button" id="qr-start-btn" style="flex:1;justify-content:center">Scan QR Code</button>
+            <label class="btn" style="flex:1;justify-content:center;cursor:pointer">Upload QR<input type="file" id="qr-file-in" accept="image/*" hidden></label>
+          </div>
+          <video id="qr-video" class="qr-video" playsinline autoplay muted></video>
+          <div id="qr-status" style="font-size:.82rem;color:var(--mu);margin-top:8px"></div>
+          <div id="qr-result" style="margin-top:8px"></div>
+        </div>
+        <button class="btn" id="cls-m" style="width:100%;padding:10px;margin-top:14px">Close</button>
+      </div></div>`;
+    }
     if (st.modal === 'admin') {
       return `<div class="modal-bg"><div class="modal"><h3>Admin Panel</h3>
         <form id="bc-f" style="margin-bottom:14px">
@@ -311,9 +343,76 @@
     return '';
   }
 
+  let qrStream = null, qrRaf = 0;
+  function stopQrScanner() {
+    if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = 0; }
+    if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+  }
+  function showQrResult(val) {
+    const resEl = document.getElementById('qr-result');
+    if (!resEl || !val) return;
+    const isUrl = /^https?:\/\//i.test(val);
+    const isPass = /^FR[A-Z0-9-]+$/i.test(val.trim());
+    const openHref = isUrl ? val : isPass ? `/verify.html?pass=${encodeURIComponent(val.trim())}` : '';
+    resEl.innerHTML = `<div style="padding:10px;border-radius:8px;background:var(--bg);border:1px solid var(--ac);font-size:.84rem;word-break:break-all"><strong>Scanned:</strong> ${esc(val)}${openHref ? `<div style="margin-top:8px"><a class="btn pri" href="${esc(openHref)}" target="_blank" rel="noopener" style="display:inline-flex;padding:6px 12px;font-size:.8rem">Open Link / Verify &rarr;</a></div>` : ''}</div>`;
+  }
+
   function bindModal() {
     const cls = document.getElementById('cls-m');
-    if (cls) cls.onclick = () => { st.modal = null; render(); };
+    if (cls) cls.onclick = () => { stopQrScanner(); st.modal = null; render(); };
+    const qrBtn = document.getElementById('qr-start-btn');
+    if (qrBtn) qrBtn.onclick = async () => {
+      const video = document.getElementById('qr-video');
+      const statusEl = document.getElementById('qr-status');
+      if (qrStream) { stopQrScanner(); video?.classList.remove('on'); qrBtn.textContent = 'Scan QR Code'; if (statusEl) statusEl.textContent = ''; return; }
+      if (!navigator.mediaDevices?.getUserMedia) { if (statusEl) statusEl.textContent = 'Camera unavailable in this browser. Use Upload QR instead.'; return; }
+      try {
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = qrStream;
+        video.classList.add('on');
+        qrBtn.textContent = 'Stop Camera';
+        if (!('BarcodeDetector' in window)) { if (statusEl) statusEl.textContent = 'Camera active, but live QR decoding is unsupported here. Try Chrome/Android or Upload QR.'; return; }
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+        if (statusEl) statusEl.textContent = 'Point camera at a QR code...';
+        const tick = async () => {
+          if (!qrStream) return;
+          try {
+            if (video.readyState >= 2) {
+              const codes = await detector.detect(video);
+              if (codes.length && codes[0].rawValue) {
+                stopQrScanner(); video.classList.remove('on'); qrBtn.textContent = 'Scan QR Code';
+                if (statusEl) statusEl.textContent = 'QR Code detected!';
+                showQrResult(codes[0].rawValue);
+                return;
+              }
+            }
+          } catch {}
+          qrRaf = requestAnimationFrame(tick);
+        };
+        qrRaf = requestAnimationFrame(tick);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Camera permission denied or unavailable.';
+      }
+    };
+    const qrFile = document.getElementById('qr-file-in');
+    if (qrFile) qrFile.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      const statusEl = document.getElementById('qr-status');
+      if (!file) return;
+      if (!('BarcodeDetector' in window)) { if (statusEl) statusEl.textContent = 'QR image decoding requires Chrome/Edge/Android BarcodeDetector.'; return; }
+      try {
+        const bmp = await createImageBitmap(file);
+        const codes = await new BarcodeDetector({ formats: ['qr_code'] }).detect(bmp);
+        if (codes.length && codes[0].rawValue) {
+          if (statusEl) statusEl.textContent = 'QR Code decoded from image!';
+          showQrResult(codes[0].rawValue);
+        } else if (statusEl) {
+          statusEl.textContent = 'No QR code found in image.';
+        }
+      } catch {
+        if (statusEl) statusEl.textContent = 'Could not decode image.';
+      }
+    };
     const nb = document.getElementById('notif-btn');
     if (nb) nb.onclick = async () => {
       if ('Notification' in window) await Notification.requestPermission();
