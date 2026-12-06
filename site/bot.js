@@ -138,12 +138,12 @@
     app.innerHTML = `<div class="shell">
       <aside class="side ${st.sideMobile ? '' : 'hide-m'}">
         <div class="side-top">
-          <button type="button" class="side-brand" id="bot-home-btn" title="Open Force Racing Dispatch" style="border:0;background:transparent;padding:0;text-align:left;cursor:pointer">
+          <button type="button" class="side-brand" id="bot-home-btn" title="Force Racing Dispatch" style="border:0;background:transparent;padding:0;text-align:left;cursor:pointer">
             <img src="${LOGO}" alt="Force Racing">
             <div style="min-width:0"><strong style="display:block;font-size:.95rem">Force Racing</strong><small style="color:var(--mu)">@${esc(st.user.username)}</small></div>
           </button>
-          <a class="btn icon" href="/" title="Back to Website">&#8962;</a>
-          <button class="btn icon" id="new-th" title="New Topic (+)">+</button>
+          <button type="button" class="btn icon" id="bot-home-icon" title="Bot Home">&#8962;</button>
+          <button type="button" class="btn icon" id="new-th" title="New Topic (+)">+</button>
         </div>
         <div class="side-search"><input id="th-search" placeholder="Search chats..." value="${esc(st.filter)}"></div>
         <div class="threads">${shownThreads.map(t => `
@@ -189,7 +189,9 @@
     if (box) box.scrollTop = box.scrollHeight;
 
     document.getElementById('back-m').onclick = () => { st.sideMobile = !st.sideMobile; render(); };
-    document.getElementById('bot-home-btn').onclick = async () => { st.thread = st.threads[0] || null; st.sideMobile = false; await loadChat(); };
+    const goBotHome = async () => { st.thread = st.threads[0] || null; st.sideMobile = false; await loadChat(); };
+    document.getElementById('bot-home-btn').onclick = goBotHome;
+    document.getElementById('bot-home-icon').onclick = goBotHome;
     document.getElementById('th-search').oninput = (e) => { st.filter = e.target.value; render(); };
     document.getElementById('menu-modal-btn').onclick = () => { st.modal = 'menu'; render(); };
     document.getElementById('new-th').onclick = async () => {
