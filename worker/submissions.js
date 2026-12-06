@@ -252,42 +252,33 @@ export async function forwardToGoogleSheets(env, record) {
     };
 
     const fetcher = env.__fetch || fetch;
-    const requests = [
-      fetcher(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(basePayload),
-        signal: AbortSignal.timeout(12000)
-      })
-    ];
-
-    // Also dispatch official Team ID & welcome email directly to recruitment applicant
-    if (record.type === 'recruitment' && record.email && config.gmailEnabled !== false && record.email.toLowerCase() !== teamEmail.toLowerCase()) {
-      const appMail = buildSubmissionEmail(record, { forApplicant: true });
-      requests.push(
-        fetcher(url, {
+    const postToScript = async (payload, label) => {
+      try {
+        const res = await fetcher(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...basePayload,
-            subject: appMail.subject,
-            message: appMail.plain,
-            htmlBody: appMail.html,
-            recipientEmail: record.email
-          }),
-          signal: AbortSignal.timeout(12000)
-        })
-      );
-    }
-
-    const results = await Promise.allSettled(requests);
-    results.forEach((result, idx) => {
-      if (result.status === 'rejected') {
-        console.error(idx === 0 ? 'Google Apps Script dispatch failed:' : 'Applicant email dispatch failed:', result.reason?.message || result.reason);
-      } else if (!result.value.ok) {
-        console.error(idx === 0 ? 'Google Apps Script webhook returned non-OK:' : 'Applicant email dispatch returned non-OK:', result.value.status);
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(25000)
+        });
+        if (!res.ok) console.error(`${label} returned non-OK:`, res.status);
+      } catch (e) {
+        console.error(`${label} failed:`, e?.message || e);
       }
-    });
+    };
+
+    await postToScript(basePayload, 'Google Apps Script dispatch');
+
+    // Also dispatch official Team ID & welcome email directly to recruitment applicant
+    if (record.type === 'recruitment' && record.email && config.gmailEnabled !== false) {
+      const appMail = buildSubmissionEmail(record, { forApplicant: true });
+      await postToScript({
+        ...basePayload,
+        subject: appMail.subject,
+        message: appMail.plain,
+        htmlBody: appMail.html,
+        recipientEmail: record.email
+      }, 'Applicant email dispatch');
+    }
   } catch (err) {
     console.error('Google Apps Script dispatch failed:', err && err.message ? err.message : err);
   }
@@ -295,9 +286,10 @@ export async function forwardToGoogleSheets(env, record) {
 
 async function receipt(record, ctx, env, isNew = true) {
   if (isNew) {
-    const work = Promise.allSettled([dispatchToOwnBot(env, record), forwardToGoogleSheets(env, record)]);
-    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(work);
-    else await work;
+    await dispatchToOwnBot(env, record);
+    const emailWork = forwardToGoogleSheets(env, record);
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(emailWork);
+    else await emailWork;
   }
   return json({ ok: true, reference: record.reference, message: 'Submission confirmed. Reference: ' + record.reference }, 201);
 }
