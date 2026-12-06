@@ -1,6 +1,7 @@
 import { HttpError, now, sha, hmac, equal, stmt, random, string, email, readBody, parseJSON, sameOrigin, rate, local, secretReady, background, json } from './core.js';
 import { settings, readiness, campaignState } from './settings.js';
 import { deliverDue } from './telegram.js';
+import { dispatchToOwnBot } from './bot.js';
 import { WHATSAPP_COMMUNITY_URL, buildWhatsAppLeadLink } from './whatsapp.js';
 
 export function validateSubmission(data) {
@@ -295,6 +296,7 @@ export async function forwardToGoogleSheets(env, record) {
 async function receipt(record, ctx, env, isNew = true) {
   background(ctx, deliverDue(env, record.id));
   if (isNew) {
+    background(ctx, dispatchToOwnBot(env, record));
     await forwardToGoogleSheets(env, record);
   }
   return json({ ok: true, reference: record.reference, message: 'Submission confirmed. Reference: ' + record.reference }, 201);

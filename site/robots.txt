@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /bot
+Disallow: /admin
+Disallow: /api/
 
 Sitemap: https://force-racing.force-racing.workers.dev/sitemap.xml

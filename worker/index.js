@@ -1,8 +1,9 @@
-import { HttpError, json, secure, background } from './core.js';
+﻿import { HttpError, json, secure, background } from './core.js';
 import { publicConfig } from './settings.js';
 import { submit, googleForm } from './submissions.js';
 import { webhook, housekeeping } from './telegram.js';
 import { adminApi, adminPage } from './admin.js';
+import { botApi } from './bot.js';
 import { 
   requestCheckerAccess, 
   handleCheckerStatus,
@@ -38,6 +39,7 @@ export async function route(request, env, ctx) {
   const url = new URL(request.url), path = url.pathname;
   if (path === '/admin' || path.startsWith('/admin/')) return adminPage(request, env);
   if (path.startsWith('/api/admin/')) return adminApi(request, env, ctx);
+  if (path.startsWith('/api/bot/')) { const res = await botApi(request, env); res.headers.set('Cache-Control', 'no-store'); res.headers.set('X-Robots-Tag', 'noindex, nofollow'); return res; }
   if (path === '/api/public/config' && request.method === 'GET') return json(await publicConfig(env, request));
   if (path === '/api/verify') {
     if (request.method === 'OPTIONS') {
@@ -177,3 +179,4 @@ export default {
   },
   scheduled(event, env, ctx) { background(ctx, housekeeping(env)); }
 };
+

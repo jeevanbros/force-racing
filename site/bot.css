@@ -1,0 +1,51 @@
+:root {
+  --bg: #090b10; --s1: #111524; --s2: #181e30; --bd: rgba(255,255,255,.1);
+  --tx: #f8fafc; --mu: #94a3b8; --ac: #ff1801; --cy: #00f0ff; --wa: #25d366;
+}
+[data-theme="light"] {
+  --bg: #f1f5f9; --s1: #ffffff; --s2: #e2e8f0; --bd: rgba(15,23,42,.12);
+  --tx: #0f172a; --mu: #475569; --ac: #d90429; --cy: #0284c7;
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; background: var(--bg); color: var(--tx); font-family: system-ui, -apple-system, sans-serif; }
+button, input, textarea { font: inherit; color: inherit; }
+.auth-wrap { min-height: 100%; display: grid; place-items: center; padding: 20px; }
+.auth-card { width: 100%; max-width: 400px; background: var(--s1); border: 1px solid var(--bd); border-top: 3px solid var(--ac); border-radius: 12px; padding: 24px; }
+.auth-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.auth-head img { width: 42px; height: 42px; border-radius: 8px; }
+.field { margin-bottom: 12px; }
+.field input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--bd); background: var(--bg); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--bd); background: var(--s2); cursor: pointer; font-weight: 700; text-decoration: none; }
+.btn.pri { background: var(--ac); border-color: var(--ac); color: #fff; width: 100%; }
+.btn.wa { background: var(--wa); border-color: var(--wa); color: #050609; }
+.shell { display: grid; grid-template-columns: 290px minmax(0,1fr); height: 100%; }
+.side { background: var(--s1); border-right: 1px solid var(--bd); display: flex; flex-direction: column; min-height: 0; }
+.side-top { padding: 14px; border-bottom: 1px solid var(--bd); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.threads { flex: 1; overflow-y: auto; padding: 8px; }
+.th { width: 100%; text-align: left; padding: 10px 12px; border-radius: 8px; border: 0; background: transparent; cursor: pointer; margin-bottom: 4px; }
+.th.act, .th:hover { background: var(--s2); }
+.main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.topbar { padding: 12px 16px; border-bottom: 1px solid var(--bd); background: var(--s1); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 78%; padding: 10px 14px; border-radius: 12px; background: var(--s1); border: 1px solid var(--bd); align-self: flex-start; white-space: pre-wrap; line-height: 1.45; font-size: .92rem; }
+.msg.user { align-self: flex-end; background: var(--ac); border-color: var(--ac); color: #fff; }
+.msg.system { align-self: center; background: var(--s2); font-size: .85rem; }
+.msg-meta { font-size: .7rem; opacity: .7; margin-top: 4px; text-align: right; }
+.ikb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ikb button, .ikb a { font-size: .8rem; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--bd); background: var(--s2); cursor: pointer; text-decoration: none; font-weight: 600; }
+.ikb a.wa { background: var(--wa); color: #050609; border-color: var(--wa); }
+.rkb { padding: 8px 16px 0; display: flex; flex-wrap: wrap; gap: 6px; background: var(--s1); border-top: 1px solid var(--bd); }
+.rkb button { font-size: .8rem; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--bd); background: var(--bg); cursor: pointer; }
+.comp { position: relative; padding: 10px 16px; background: var(--s1); display: flex; gap: 8px; }
+.comp input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--bd); background: var(--bg); }
+.slash { position: absolute; bottom: 60px; left: 16px; right: 16px; max-width: 340px; background: var(--s2); border: 1px solid var(--bd); border-radius: 8px; overflow: hidden; }
+.slash button { width: 100%; text-align: left; padding: 8px 12px; border: 0; background: transparent; cursor: pointer; }
+.slash button:hover { background: var(--s1); }
+.err { color: #ff4d6d; font-size: .84rem; margin: 6px 0; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.modal { width: 100%; max-width: 440px; background: var(--s1); border: 1px solid var(--bd); border-radius: 12px; padding: 20px; max-height: 85vh; overflow-y: auto; }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .side.hide-m { display: none; }
+  .main.hide-m { display: none; }
+}
