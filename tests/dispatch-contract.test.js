@@ -30,7 +30,7 @@ test('buildSubmissionEmail generates logo-watermarked per-type emails with Whats
   assert.match(rec.html, /FR-ME-2Y-AER-4K9A/);
   assert.match(rec.html, /force-racing-logo-white-1x1\.png/);
   assert.match(rec.html, /https:\/\/wa\.me\/919876543210\?text=/);
-  assert.match(rec.html, /Send WhatsApp invitation/);
+  assert.match(rec.html, /Send WhatsApp Welcome/);
   assert.match(rec.html, /Join WhatsApp community/);
   assert.match(rec.html, /LMIlZGkAP4D9Oz36WfA4bn/);
 

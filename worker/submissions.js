@@ -195,21 +195,21 @@ export function buildSubmissionEmail(record, opts = {}) {
   const trs = tpl.rows.map(([k, v]) => `<tr><td style="padding:9px 12px;border-bottom:1px solid #24293d;color:#94a3b8;font-size:12px;text-transform:uppercase;letter-spacing:.06em;width:36%">${escHtml(k)}</td><td style="padding:9px 12px;border-bottom:1px solid #24293d;color:#ffffff;font-size:14px;font-weight:700;font-family:Arial,sans-serif">${escHtml(v)}</td></tr>`).join('');
 
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#090b10;font-family:Arial,Helvetica,sans-serif;color:#ffffff">` +
-    `<div style="max-width:640px;margin:0 auto;background-color:#111524;background-image:linear-gradient(rgba(17,21,36,0.92),rgba(17,21,36,0.95)),url('${logoUrl}');background-size:260px;background-position:center;background-repeat:no-repeat;border:1px solid #24293d;border-top:3px solid #ff1801;border-radius:8px;overflow:hidden">` +
-    `<div style="padding:20px 24px;background:rgba(13,16,28,0.92);border-bottom:1px solid #24293d;display:flex;align-items:center;gap:14px">` +
-    `<img src="${logoUrl}" alt="Force Racing" width="44" height="44" style="display:block;border-radius:6px;border:1px solid rgba(255,255,255,0.16)">` +
-    `<div><h2 style="margin:0;font-size:20px;color:#ffffff">${escHtml(tpl.title)}</h2>` +
-    `<div style="font-size:12px;color:#94a3b8;margin-top:2px">${escHtml(tpl.subtitle)}</div></div></div>` +
+    `<div style="max-width:640px;margin:0 auto;background-color:#111524;border:1px solid #24293d;border-top:3px solid #ff1801;border-radius:12px;overflow:hidden">` +
+    `<table role="presentation" style="width:100%;border-collapse:collapse;background:#0d101c;border-bottom:1px solid #24293d"><tr>` +
+    `<td style="padding:18px 0 18px 24px;width:58px;vertical-align:middle"><img src="${logoUrl}" alt="Force Racing" width="46" height="46" style="display:block;border-radius:10px;border:1px solid rgba(255,255,255,0.16)"></td>` +
+    `<td style="padding:18px 24px 18px 12px;vertical-align:middle"><h2 style="margin:0;font-size:20px;color:#ffffff;font-weight:700">${escHtml(tpl.title)}</h2>` +
+    `<div style="font-size:12px;color:#94a3b8;margin-top:3px">${escHtml(tpl.subtitle)}</div></td></tr></table>` +
     `<div style="padding:22px 24px">` +
-    `<div style="margin-bottom:18px;padding:14px 16px;background:rgba(9,11,16,0.9);border:1px solid #24293d;border-left:3px solid #00f0ff;border-radius:6px">` +
-    `<div style="font-size:11px;letter-spacing:1.2px;color:#94a3b8;text-transform:uppercase;font-weight:700">${escHtml(idLabel)}</div>` +
-    `<div style="margin-top:4px;font-size:18px;font-weight:700;color:#00f0ff;font-family:monospace;letter-spacing:.04em">${escHtml(record.reference)}</div></div>` +
+    `<div style="margin-bottom:18px;padding:16px 18px;background:#090b10;border:1px solid #2b334e;border-left:4px solid #ff1801;border-radius:10px">` +
+    `<div style="font-size:11px;letter-spacing:1.4px;color:#94a3b8;text-transform:uppercase;font-weight:700">${escHtml(idLabel)}</div>` +
+    `<div style="margin-top:6px;font-size:20px;font-weight:800;color:#00f0ff;font-family:monospace;letter-spacing:.06em">${escHtml(record.reference)}</div></div>` +
     `<table style="width:100%;border-collapse:collapse">${trs}</table>` +
-    `<div style="margin-top:18px;padding:14px 16px;background:rgba(9,11,16,0.86);border-left:3px solid #ff1801;border-radius:4px">` +
+    `<div style="margin-top:18px;padding:14px 16px;background:#090b10;border-left:3px solid #ff1801;border-radius:6px">` +
     `<div style="font-size:11px;letter-spacing:1px;color:#94a3b8;text-transform:uppercase;margin-bottom:6px">${escHtml(tpl.sectionLabel)}</div>` +
     `<div style="font-size:14px;line-height:1.55;color:#e2e8f0;white-space:pre-wrap">${escHtml(record.message || 'N/A')}</div></div>` +
-    `<p style="margin:18px 0 0;font-size:12px;color:#94a3b8">${escHtml(isApplicant ? 'Keep your Official Team ID safe for your Central Workshop interview. Join our WhatsApp Community below for live updates.' : tpl.footerNote)}</p>` +
-    (waLeadUrl ? `<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px"><a href="${waLeadUrl}" style="display:inline-block;padding:10px 16px;background:#25D366;color:#050609;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none">Send WhatsApp invitation</a><a href="${waCommunity}" style="display:inline-block;padding:10px 16px;background:#181e30;color:#ffffff;border:1px solid #334155;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none">Join WhatsApp community</a></div>` : (isApplicant && record.type === 'recruitment' ? `<div style="margin-top:14px"><a href="${waCommunity}" style="display:inline-block;padding:12px 20px;background:#25D366;color:#050609;font-weight:700;font-size:14px;border-radius:6px;text-decoration:none">Join WhatsApp community</a></div>` : '')) +
+    `<p style="margin:18px 0 0;font-size:12px;color:#94a3b8">${escHtml(isApplicant ? 'Keep your Official Team ID safe for your Central Workshop interview. Join our WhatsApp community below for live updates.' : tpl.footerNote)}</p>` +
+    (waLeadUrl ? `<div style="margin-top:14px"><a href="${waLeadUrl}" style="display:inline-block;margin-right:10px;margin-bottom:8px;padding:11px 18px;background:#25D366;color:#050609;font-weight:700;font-size:13px;border-radius:8px;text-decoration:none">Send WhatsApp Welcome</a><a href="${waCommunity}" style="display:inline-block;margin-bottom:8px;padding:11px 18px;background:#181e30;color:#ffffff;border:1px solid #334155;font-weight:700;font-size:13px;border-radius:8px;text-decoration:none">Join WhatsApp community</a></div>` : (isApplicant && record.type === 'recruitment' ? `<div style="margin-top:14px"><a href="${waCommunity}" style="display:inline-block;padding:12px 22px;background:#25D366;color:#050609;font-weight:700;font-size:14px;border-radius:8px;text-decoration:none">Join WhatsApp community</a></div>` : '')) +
     `</div>` +
     `<div style="padding:14px 24px;background:#090b10;border-top:1px solid #24293d;font-size:11px;color:#64748b;text-align:center">Force Racing India · Central Workshop, KITS Warangal · Dream. Build. Race.</div>` +
     `</div></body></html>`;

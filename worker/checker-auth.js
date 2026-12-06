@@ -44,54 +44,25 @@ function alertKey(chatId, text) {
   return `${chatId}:${hash}`;
 }
 
-export async function notifyTelegram(env, text, options = {}) {
-  if (env.LOCAL_DEV === 'true' && env.TELEGRAM_MOCK === 'true') {
-    return { ok: true };
-  }
-  if (!env.TELEGRAM_BOT_TOKEN) return { ok: false };
-
-  const chatSet = new Set();
+export async function notifyTelegram(env, text, _options = {}) {
+  // External Telegram ties removed: log/deliver checker alerts strictly inside the Force Racing Bot DB if available.
   try {
-    const recs = await env.DB.prepare("SELECT chat_id FROM recipients WHERE status='approved'").all();
-    if (recs && recs.results) {
-      for (const r of recs.results) {
-        if (r && r.chat_id != null) chatSet.add(String(r.chat_id).trim());
+    const clean = String(text || '').replace(/<[^>]+>/g, '').trim();
+    if (!clean || !env?.DB) return { ok: true };
+    const admins = await env.DB.prepare("SELECT id FROM bot_users WHERE role='admin'").all();
+    const list = admins?.results || [];
+    const t = Math.floor(Date.now() / 1000);
+    for (const adm of list) {
+      const th = await env.DB.prepare('SELECT id FROM bot_threads WHERE user_id=? ORDER BY created_at ASC LIMIT 1').bind(adm.id).first();
+      if (th) {
+        await env.DB.prepare('INSERT INTO bot_messages(id,thread_id,sender,text,created_at) VALUES(?,?,?,?,?)')
+          .bind(crypto.randomUUID(), th.id, 'bot', clean, t).run();
+        await env.DB.prepare('UPDATE bot_threads SET updated_at=? WHERE id=?').bind(t, th.id).run();
       }
     }
-  } catch {}
-  if (env.TELEGRAM_ADMIN_CHAT_ID) chatSet.add(String(env.TELEGRAM_ADMIN_CHAT_ID).trim());
-  if (env.TELEGRAM_CHAT_ID) chatSet.add(String(env.TELEGRAM_CHAT_ID).trim());
-
-  const targetChats = Array.from(chatSet).filter(Boolean);
-
-  for (const chatId of targetChats) {
-    try {
-      const key = alertKey(chatId, text);
-      const last = recentAlerts.get(key);
-      if (last && Date.now() - last < 90000) continue;
-      recentAlerts.set(key, Date.now());
-      if (recentAlerts.size > 200) {
-        for (const [k, at] of recentAlerts) if (Date.now() - at > 90000) recentAlerts.delete(k);
-      }
-      const payload = {
-        chat_id: chatId,
-        text,
-        link_preview_options: { is_disabled: true },
-        ...options
-      };
-      if (options.parse_mode === undefined) {
-        payload.parse_mode = 'HTML';
-      } else if (!options.parse_mode) {
-        delete payload.parse_mode;
-      }
-      await (env.__fetch || fetch)(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-    } catch (err) {
-      console.warn('Telegram checker alert failed:', err);
-    }
+    return { ok: true };
+  } catch {
+    return { ok: false };
   }
 }
 
@@ -543,7 +514,7 @@ export async function handleAdminDecision(request, env, ctx) {
           </div>
 
           <p style="font-size:13px;color:#cbd5e1;">${res.emailStatus === 'sent'
-            ? "Credentials have been dispatched to the applicant's email address; the password is also in your Telegram channel."
+            ? "Credentials have been dispatched to the applicant's email address; the password is also in the Force Racing Bot."
             : `<span style="color:#ffb703;">The applicant's email could not be sent (${escapeHtml(res.emailStatus || 'unknown')}).</span> Share the password above with them directly, then redeploy google-apps-script.js and check <code>/api/checker/diag?probe=1</code>.`}</p>
           
           <a class="btn" href="/verify.html">Open Pass Checker Console &rarr;</a>

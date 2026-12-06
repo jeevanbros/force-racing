@@ -24,6 +24,13 @@
     user: null, threads: [], thread: null, messages: [],
     mode: 'login', err: '', modal: null, sideMobile: false, lastMsgId: '', filter: ''
   };
+  function getPins() {
+    try { return JSON.parse(localStorage.getItem('fr_bot_pins') || '{}') || {}; }
+    catch { return {}; }
+  }
+  function savePins(pins) {
+    localStorage.setItem('fr_bot_pins', JSON.stringify(pins));
+  }
 
   async function api(path, opts = {}) {
     const h = { ...(opts.headers || {}) };
@@ -198,15 +205,16 @@
       </aside>
       <section class="main ${st.sideMobile ? 'hide-m' : ''}">
         <button class="btn icon mob-menu-btn" id="back-m" aria-label="Menu">&#9776;</button>
+        ${(() => { const p = st.thread?.id ? getPins()[st.thread.id] : null; return p ? `<div class="pin-bar" id="pin-bar" title="Jump to pinned message"><span class="pin-bar-tx">&#128204; <strong>Pinned:</strong> ${esc(p.text)}</span><button type="button" class="pin-unpin" id="pin-unpin" title="Unpin">&times;</button></div>` : ''; })()}
         <div class="msgs" id="msgs">${st.messages.map(m => `
-          <div class="msg-row ${m.sender}">
+          <div class="msg-row ${m.sender}" data-msg-id="${m.id}">
             ${m.sender === 'bot' ? `<img class="msg-av" data-bot-info="1" src="${LOGO}" alt="FR" title="Force Racing Bot Info">` : ''}
             <div class="msg">${md(m.text)}
               ${m.inline_keyboard ? `<div class="ikb">${m.inline_keyboard.map(row => `<div class="ikb-row">${row.map(b => b.url
                 ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="${b.url.includes('wa.me') || b.url.includes('whatsapp.com') ? 'wa' : ''}">${esc(b.text)}</a>`
                 : `<button type="button" data-cb="${esc(b.callback_data)}" data-mid="${m.id}">${esc(b.text)}</button>`
               ).join('')}</div>`).join('')}</div>` : ''}
-              <div class="msg-meta">${new Date(m.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${m.sender === 'user' ? '✓✓' : ''}<button class="msg-del" data-del-msg="${m.id}" title="Delete message">&times;</button></div>
+              <div class="msg-meta">${new Date(m.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${m.sender === 'user' ? '✓✓' : ''}<button class="msg-pin${st.thread?.id && String(getPins()[st.thread.id]?.id) === String(m.id) ? ' act' : ''}" data-pin-msg="${m.id}" title="Pin message">&#128204;</button><button class="msg-del" data-del-msg="${m.id}" title="Delete message">&times;</button></div>
             </div>
           </div>`).join('')}
         </div>
@@ -246,7 +254,47 @@
       st.modal = 'bot_info';
       render();
     });
+    const pinBar = document.getElementById('pin-bar');
+    if (pinBar) {
+      pinBar.onclick = () => {
+        const tid = st.thread?.id;
+        const p = tid ? getPins()[tid] : null;
+        if (!p) return;
+        const target = Array.from(document.querySelectorAll('[data-msg-id]')).find(el => el.dataset.msgId === String(p.id));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+    }
+    const pinUnpin = document.getElementById('pin-unpin');
+    if (pinUnpin) {
+      pinUnpin.onclick = (e) => {
+        e.stopPropagation();
+        const tid = st.thread?.id;
+        if (!tid) return;
+        const pins = getPins();
+        delete pins[tid];
+        savePins(pins);
+        render();
+      };
+    }
+    document.querySelectorAll('[data-pin-msg]').forEach(b => b.onclick = () => {
+      const tid = st.thread?.id;
+      const m = st.messages.find(x => String(x.id) === String(b.dataset.pinMsg));
+      if (!tid || !m) return;
+      const pins = getPins();
+      if (pins[tid] && String(pins[tid].id) === String(m.id)) delete pins[tid];
+      else pins[tid] = { id: m.id, text: String(m.text || '').replace(/\s+/g, ' ').trim() };
+      savePins(pins);
+      render();
+    });
     document.querySelectorAll('[data-del-msg]').forEach(b => b.onclick = async () => {
+      const tid = st.thread?.id;
+      if (tid) {
+        const pins = getPins();
+        if (pins[tid] && String(pins[tid].id) === String(b.dataset.delMsg)) {
+          delete pins[tid];
+          savePins(pins);
+        }
+      }
       st.messages = st.messages.filter(m => m.id !== b.dataset.delMsg);
       render();
       await api('/api/bot/messages?message_id=' + encodeURIComponent(b.dataset.delMsg), { method: 'DELETE' });

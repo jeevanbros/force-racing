@@ -1,7 +1,6 @@
 import { HttpError, now, stmt, rows, json, parseJSON, readBody, string, background } from './core.js';
 import { login, cookie, requireSession, session, authReady } from './auth.js';
 import { settings, saveSettings, readiness, campaignState } from './settings.js';
-import { deliverDue } from './telegram.js';
 import { loginPage, dashboardPage } from '../admin/pages.js';
 import { styles } from '../admin/styles.js';
 import { client } from '../admin/client.js';
@@ -112,7 +111,6 @@ export async function adminApi(request, env, ctx) {
     if (id && !/^[a-f0-9-]{36}$/i.test(id)) throw new HttpError(400, 'Invalid submission ID.');
     const result = await stmt(env, `UPDATE notification_jobs SET status='retry',attempts=0,next_attempt_at=?,last_error=NULL,lease_until=0
       WHERE status IN ('retry','dead') AND (? IS NULL OR submission_id=?) AND EXISTS(SELECT 1 FROM recipients WHERE chat_id=recipient_id AND status='approved')`, now(), id, id).run();
-    background(ctx, deliverDue(env, id));
     return json({ ok: true, queued: result.meta.changes });
   }
   throw new HttpError(404, 'Admin API route not found.');
