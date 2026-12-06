@@ -111,8 +111,18 @@ export async function store(env, record, payloadHash) {
   return { ...record, ...saved };
 }
 
+function buildWhatsAppLeadLink(record) {
+  const digits = String(record.phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  const num = digits.length === 10 ? `91${digits}` : digits;
+  const text = `Hi ${record.name || ''},\n\nWelcome to *Force Racing (KITS Warangal)*!\nYour application has been received.\n\n• *Official Team ID:* ${record.reference}\n• *Subsystem:* ${record.tier || 'General'}\n• *Next Step:* Central Workshop Technical Interview\n\nJoin the *Force Racing Community* for live updates:\nhttps://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn`;
+  return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+}
+
 function buildSubmissionEmail(record) {
   const logoUrl = 'https://force-racing.force-racing.workers.dev/force-racing-logo-white-1x1.png';
+  const waCommunity = 'https://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn';
+  const waLeadUrl = record.type === 'recruitment' ? buildWhatsAppLeadLink(record) : '';
   const submitted = record.submitted_at || new Date().toISOString();
   const templates = {
     recruitment: {
@@ -210,7 +220,9 @@ function buildSubmissionEmail(record) {
     `<div style="margin-top:18px;padding:14px 16px;background:rgba(9,11,16,0.86);border-left:3px solid #ff1801;border-radius:4px">` +
     `<div style="font-size:11px;letter-spacing:1px;color:#94a3b8;text-transform:uppercase;margin-bottom:6px">${escHtml(tpl.sectionLabel)}</div>` +
     `<div style="font-size:14px;line-height:1.55;color:#e2e8f0;white-space:pre-wrap">${escHtml(record.message || 'N/A')}</div></div>` +
-    `<p style="margin:18px 0 0;font-size:12px;color:#94a3b8">${escHtml(tpl.footerNote)}</p></div>` +
+    `<p style="margin:18px 0 0;font-size:12px;color:#94a3b8">${escHtml(tpl.footerNote)}</p>` +
+    (waLeadUrl ? `<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px"><a href="${waLeadUrl}" style="display:inline-block;padding:10px 16px;background:#25D366;color:#050609;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none">Send WhatsApp Welcome &rarr;</a><a href="${waCommunity}" style="display:inline-block;padding:10px 16px;background:#181e30;color:#ffffff;border:1px solid #334155;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none">Force Racing Community</a></div>` : '') +
+    `</div>` +
     `<div style="padding:14px 24px;background:#090b10;border-top:1px solid #24293d;font-size:11px;color:#64748b;text-align:center">Force Racing India · Central Workshop, KITS Warangal · Dream. Build. Race.</div>` +
     `</div></body></html>`;
   return { subject, plain, html };

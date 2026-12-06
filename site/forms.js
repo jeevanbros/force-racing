@@ -214,7 +214,9 @@
             : `A confirmation email has been queued for <strong>${payload.email}</strong>. Your trackside credential is ready below.`;
           status(form, `<strong>🏁 ON-SPOT REGISTRATION CONFIRMED!</strong><br>Your Official Pilot Pass: <span style="font-family:monospace;font-size:1.3rem;color:#00f0ff;font-weight:900;">${ref}</span><br>${emailMsg}<div style="margin-top:12px;"><a class="btn" href="${verifyLink}" style="display:inline-block;background:#00f0ff;color:#000;font-weight:800;padding:10px 18px;border-radius:4px;text-decoration:none;">Open Pass Checker &amp; Trackside Pass &rarr;</a></div>`, 'success', true);
         } else if (form.dataset.form === 'recruitment') {
-          status(form, `<strong>Application Received</strong><br>Thank you for applying to Force Racing (<code>FR-REC</code>). Our subsystem leads will review your profile and send your official Team ID and interview schedule via email.`, 'success', true);
+          const waCommunity = 'https://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn';
+          status(form, `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><img src="force-racing-logo-white-1x1.png" alt="Force Racing" width="40" height="40" style="border-radius:6px;object-fit:cover"><div><strong>Force Racing</strong><div style="font-size:0.85rem;opacity:0.85">Application Received (<code>FR-REC</code>)</div></div></div>Your official Team ID and Central Workshop interview details will be sent to your email. Redirecting you to the <strong>Force Racing Community</strong> on WhatsApp...<div style="margin-top:12px"><a class="btn" href="${waCommunity}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;background:#25D366;color:#050609;border:none;font-weight:800">Join Force Racing Community on WhatsApp &rarr;</a></div>`, 'success', true);
+          setTimeout(function () { window.location.href = waCommunity; }, 1500);
         } else {
           status(form, `Your enquiry has been received. Reference: <strong>${ref}</strong>. The Force Racing management team will follow up promptly.`, 'success', true);
         }
