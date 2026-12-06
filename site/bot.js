@@ -159,11 +159,7 @@
           </div>`).join('')}
         </div>
         <div class="side-foot">
-          <button class="btn" id="notif-btn">Alerts</button>
-          <button class="btn" id="theme-btn">Theme: ${WALLPAPERS[wpIdx].label}</button>
-          <button class="btn" id="prof-btn">Account</button>
-          ${st.user.role === 'admin' ? '<button class="btn" id="adm-btn">Admin</button>' : ''}
-          <button class="btn danger" id="out-btn">Logout</button>
+          <button class="btn" id="menu-modal-btn" style="justify-content:center">&#9881; Settings</button>
         </div>
       </aside>
       <section class="main ${st.sideMobile ? 'hide-m' : ''}">
@@ -195,20 +191,7 @@
     document.getElementById('back-m').onclick = () => { st.sideMobile = !st.sideMobile; render(); };
     document.getElementById('bot-home-btn').onclick = async () => { st.thread = st.threads[0] || null; st.sideMobile = false; await loadChat(); };
     document.getElementById('th-search').oninput = (e) => { st.filter = e.target.value; render(); };
-    document.getElementById('theme-btn').onclick = () => {
-      wpIdx = (wpIdx + 1) % WALLPAPERS.length;
-      applyWp();
-      localStorage.setItem('fr_bot_wp', String(wpIdx));
-      render();
-    };
-    document.getElementById('notif-btn').onclick = async () => {
-      if ('Notification' in window) await Notification.requestPermission();
-      alert('Notifications: ' + (Notification?.permission || 'unsupported'));
-    };
-    document.getElementById('out-btn').onclick = () => {
-      st.access = ''; st.refresh = ''; st.user = null;
-      localStorage.removeItem('fr_bot_access'); localStorage.removeItem('fr_bot_refresh'); render();
-    };
+    document.getElementById('menu-modal-btn').onclick = () => { st.modal = 'menu'; render(); };
     document.getElementById('new-th').onclick = async () => {
       const title = prompt('Topic title:'); if (!title) return;
       const d = await api('/api/bot/threads', { method: 'POST', body: JSON.stringify({ title }) });
@@ -243,12 +226,6 @@
     document.getElementById('slash-btn').onclick = () => { slash.hidden ? showSlash('/') : (slash.hidden = true); };
     inp.oninput = () => { const v = inp.value.trim(); v.startsWith('/') ? showSlash(v) : (slash.hidden = true); };
     document.getElementById('comp-f').onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) { inp.value = ''; sendMsg(v); } };
-    document.getElementById('prof-btn').onclick = () => { st.modal = 'profile'; render(); };
-    const adm = document.getElementById('adm-btn');
-    if (adm) adm.onclick = async () => {
-      st.adminUsers = (await api('/api/bot/admin/users')).users;
-      st.modal = 'admin'; render();
-    };
     bindModal();
   }
 
@@ -267,6 +244,17 @@
 
   function renderModal() {
     if (!st.modal) return '';
+    if (st.modal === 'menu') {
+      return `<div class="modal-bg"><div class="modal"><h3 style="margin-top:0">Menu</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
+          <button class="btn" id="notif-btn" style="width:100%;justify-content:flex-start;padding:11px">Alerts</button>
+          <button class="btn" id="theme-btn" style="width:100%;justify-content:flex-start;padding:11px">Theme: ${WALLPAPERS[wpIdx].label}</button>
+          <button class="btn" id="prof-btn" style="width:100%;justify-content:flex-start;padding:11px">Account</button>
+          ${st.user.role === 'admin' ? '<button class="btn" id="adm-btn" style="width:100%;justify-content:flex-start;padding:11px">Admin</button>' : ''}
+          <button class="btn" id="out-btn" style="width:100%;justify-content:flex-start;padding:11px;color:#ff4d6d;border-color:rgba(255,77,109,.35)">Logout</button>
+          <button class="btn" id="cls-m" style="width:100%;padding:10px;margin-top:4px">Close</button>
+        </div></div></div>`;
+    }
     if (st.modal === 'profile') {
       return `<div class="modal-bg"><div class="modal"><h3 style="margin-top:0">Account Settings</h3>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
@@ -290,6 +278,30 @@
   function bindModal() {
     const cls = document.getElementById('cls-m');
     if (cls) cls.onclick = () => { st.modal = null; render(); };
+    const nb = document.getElementById('notif-btn');
+    if (nb) nb.onclick = async () => {
+      if ('Notification' in window) await Notification.requestPermission();
+      alert('Notifications: ' + (Notification?.permission || 'unsupported'));
+    };
+    const tb = document.getElementById('theme-btn');
+    if (tb) tb.onclick = () => {
+      wpIdx = (wpIdx + 1) % WALLPAPERS.length;
+      applyWp();
+      localStorage.setItem('fr_bot_wp', String(wpIdx));
+      render();
+    };
+    const pb = document.getElementById('prof-btn');
+    if (pb) pb.onclick = () => { st.modal = 'profile'; render(); };
+    const ab = document.getElementById('adm-btn');
+    if (ab) ab.onclick = async () => {
+      st.adminUsers = (await api('/api/bot/admin/users')).users;
+      st.modal = 'admin'; render();
+    };
+    const ob = document.getElementById('out-btn');
+    if (ob) ob.onclick = () => {
+      st.access = ''; st.refresh = ''; st.user = null; st.modal = null;
+      localStorage.removeItem('fr_bot_access'); localStorage.removeItem('fr_bot_refresh'); render();
+    };
     const pf = document.getElementById('prof-f');
     if (pf) pf.onsubmit = async (e) => {
       e.preventDefault();
