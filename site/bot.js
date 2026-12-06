@@ -209,13 +209,10 @@
         <div class="msgs" id="msgs">${st.messages.map(m => `
           <div class="msg-row ${m.sender}" data-msg-id="${m.id}">
             ${m.sender === 'bot' ? `<img class="msg-av" data-bot-info="1" src="${LOGO}" alt="FR" title="Force Racing Bot Info">` : ''}
-            <div class="msg">${md(m.text)}
-              ${m.inline_keyboard ? `<div class="ikb">${m.inline_keyboard.map(row => `<div class="ikb-row">${row.map(b => b.url
-                ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="${b.url.includes('wa.me') || b.url.includes('whatsapp.com') ? 'wa' : ''}">${esc(b.text)}</a>`
-                : `<button type="button" data-cb="${esc(b.callback_data)}" data-mid="${m.id}">${esc(b.text)}</button>`
-              ).join('')}</div>`).join('')}</div>` : ''}
-              <div class="msg-meta">${new Date(m.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${m.sender === 'user' ? '✓✓' : ''}<button class="msg-pin${st.thread?.id && String(getPins()[st.thread.id]?.id) === String(m.id) ? ' act' : ''}" data-pin-msg="${m.id}" title="Pin message">&#128204;</button><button class="msg-del" data-del-msg="${m.id}" title="Delete message">&times;</button></div>
-            </div>
+            <div class="msg"><div class="msg-txt">${md(m.text)}</div>${m.inline_keyboard ? `<div class="ikb">${m.inline_keyboard.map(row => `<div class="ikb-row">${row.map(b => b.url
+              ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="${b.url.includes('wa.me') || b.url.includes('whatsapp.com') ? 'wa' : ''}">${esc(b.text)}</a>`
+              : `<button type="button" data-cb="${esc(b.callback_data)}" data-mid="${m.id}">${esc(b.text)}</button>`
+            ).join('')}</div>`).join('')}</div>` : ''}<div class="msg-meta">${new Date(m.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${m.sender === 'user' ? '✓✓' : ''}<button class="msg-pin${st.thread?.id && String(getPins()[st.thread.id]?.id) === String(m.id) ? ' act' : ''}" data-pin-msg="${m.id}" title="Pin message">&#128204;</button><button class="msg-del" data-del-msg="${m.id}" title="Delete message">&times;</button></div></div>
           </div>`).join('')}
         </div>
         <form class="comp" id="comp-f">
