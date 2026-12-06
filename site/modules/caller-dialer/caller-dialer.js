@@ -99,13 +99,33 @@
       }
     });
 
-    // 2. Attach tactile haptic feedback on devices with vibration support
+    // 2. Attach tactile haptic feedback + desktop clipboard copy fallback
+    function showToast(msg) {
+      var existing = document.getElementById('fr-caller-toast');
+      if (existing) existing.remove();
+      var el = document.createElement('div');
+      el.id = 'fr-caller-toast';
+      el.className = 'fr-caller-toast';
+      el.setAttribute('role', 'status');
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 2600);
+    }
+
     document.addEventListener('click', function (e) {
       var target = e.target.closest('[data-fr-caller], .fr-caller-link, .fr-caller-btn, .fr-caller-icon-badge');
-      if (target && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-        try {
-          navigator.vibrate(12); // Crisp 12ms tactile racing feedback
-        } catch (_) {}
+      if (!target) return;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(12); } catch (_) {}
+      }
+      var link = target.closest('a[href^="tel:"]');
+      if (link && typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+        var phone = link.getAttribute('data-phone') || link.getAttribute('href').replace(/^tel:/, '');
+        if (phone && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(phone).then(function () {
+            showToast('Number copied: ' + phone);
+          }).catch(function () {});
+        }
       }
     }, { passive: true });
   }

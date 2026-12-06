@@ -45,10 +45,47 @@ export async function existing(env, source, key, payloadHash) {
   return row;
 }
 
+function extractBranch(org) {
+  const s = String(org || '').toUpperCase();
+  const roll = s.match(/\b[A-Z]\d{2}(ME|ECE|EEE|CSE|CSM|CSD|CSO|IT|CIV|CE|AI|DS)\d{2,4}\b/);
+  if (roll) return roll[1];
+  const word = s.match(/\b(ME|ECE|EEE|CSE|CSM|CSD|CSO|IT|CIV|CE|AI|DS)\b/);
+  return word ? word[1] : 'GEN';
+}
+
+function extractYear(org) {
+  const s = String(org || '').toUpperCase();
+  const yr = s.match(/\b([1-4])(?:ST|ND|RD|TH)?\s*(?:YR|YEAR|Y)\b/) || s.match(/\bY([1-4])\b/);
+  return yr ? `${yr[1]}Y` : '26';
+}
+
+function mapSubsystem(tier) {
+  const t = String(tier || '').toLowerCase();
+  if (t.includes('chassis') || t.includes('aero')) return 'AER';
+  if (t.includes('powertrain') || t.includes('engine')) return 'PWR';
+  if (t.includes('suspension') || t.includes('dynamics')) return 'SUS';
+  if (t.includes('electronics') || t.includes('daq')) return 'ELC';
+  if (t.includes('corporate') || t.includes('media') || t.includes('pr')) return 'PRM';
+  return 'GEN';
+}
+
+export function buildRecruitmentRef(organization, tier, suffix) {
+  const branch = extractBranch(organization);
+  const year = extractYear(organization);
+  const sub = mapSubsystem(tier);
+  const code = (suffix || random().slice(0, 4)).toUpperCase();
+  return `FR-${branch}-${year}-${sub}-${code}`;
+}
+
+function escHtml(v) {
+  return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 export async function store(env, record, payloadHash) {
   const id = crypto.randomUUID(), time = now();
-  const prefix = record.type === 'registration' ? 'FR26-SIM-' : record.type === 'recruitment' ? 'FR26-REC-' : record.type === 'sponsor' ? 'FR26-SPN-' : 'FR-';
-  const reference = prefix + random().slice(0, 8).toUpperCase();
+  const reference = record.type === 'recruitment'
+    ? buildRecruitmentRef(record.organization, record.tier)
+    : (record.type === 'registration' ? 'FR26-SIM-' : record.type === 'sponsor' ? 'FR26-SPN-' : 'FR-') + random().slice(0, 8).toUpperCase();
   const dbType = record.type === 'recruitment' ? 'contact' : record.type;
 
   let answersJson = null;
@@ -74,6 +111,27 @@ export async function store(env, record, payloadHash) {
   return { ...record, ...saved };
 }
 
+function buildSubmissionEmail(record) {
+  const isRecruit = record.type === 'recruitment';
+  const typeLabel = isRecruit ? 'Team Recruitment' : record.type === 'sponsor' ? 'Sponsorship Proposal' : record.type === 'donate' ? 'Contribution' : record.type === 'registration' ? 'F1 Sim Registration' : 'General Inquiry';
+  const subject = `[Force Racing] ${typeLabel} · ${record.reference} — ${record.name || 'Submission'}`;
+  const submitted = record.submitted_at || new Date().toISOString();
+  const rows = [
+    ['Reference ID', record.reference],
+    ['Category', typeLabel],
+    ['Full Name', record.name || 'N/A'],
+    [isRecruit ? 'Roll No / Branch & Year' : 'Organisation / College', record.organization || 'N/A'],
+    [isRecruit ? 'Preferred Subsystem' : 'Tier / Track', record.tier || 'N/A'],
+    ['Email', record.email || 'N/A'],
+    ['Phone / WhatsApp', record.phone || 'N/A'],
+    ['Submitted At', submitted]
+  ];
+  const plain = `${subject}\n\n` + rows.map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\nStatement / Details:\n${record.message || 'N/A'}`;
+  const trs = rows.map(([k, v]) => `<tr><td style="padding:8px 12px;border-bottom:1px solid #24293d;color:#94a3b8;font-size:12px;text-transform:uppercase;letter-spacing:.06em;width:36%">${escHtml(k)}</td><td style="padding:8px 12px;border-bottom:1px solid #24293d;color:#ffffff;font-size:14px;font-weight:600">${escHtml(v)}</td></tr>`).join('');
+  const html = `<!doctype html><html><body style="margin:0;padding:20px;background:#090b10;font-family:Arial,sans-serif;color:#ffffff"><div style="max-width:640px;margin:0 auto;background:#111524;border:1px solid #24293d;border-top:3px solid #ff1801;border-radius:8px;overflow:hidden"><div style="padding:20px 24px;background:#0d101c;border-bottom:1px solid #24293d"><div style="font-size:11px;letter-spacing:2px;color:#00f0ff;text-transform:uppercase;font-weight:700">Force Racing · KITS Warangal</div><h2 style="margin:6px 0 0;font-size:20px;color:#ffffff">${escHtml(typeLabel)} — ${escHtml(record.reference)}</h2></div><div style="padding:20px 24px"><table style="width:100%;border-collapse:collapse">${trs}</table><div style="margin-top:18px;padding:14px 16px;background:#090b10;border-left:3px solid #ff1801;border-radius:4px"><div style="font-size:11px;letter-spacing:1px;color:#94a3b8;text-transform:uppercase;margin-bottom:6px">Candidate / Partner Details</div><div style="font-size:14px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap">${escHtml(record.message || 'N/A')}</div></div></div></div></body></html>`;
+  return { subject, plain, html };
+}
+
 export async function forwardToGoogleSheets(env, record) {
   const url = env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycbyD9CNFpiQo41pQn1KARMFg1G03iMlkfumR6hFYWBZpCDDAahlCFej90HHjMrojlwtw/exec';
   if (!url) return;
@@ -86,6 +144,7 @@ export async function forwardToGoogleSheets(env, record) {
     else if (record.type === 'donate') eventSheet = 'Contributions';
     else if (record.type === 'contact') eventSheet = 'Inquiries';
 
+    const mail = buildSubmissionEmail(record);
     const payload = {
       action: 'submit',
       eventSheet,
@@ -98,27 +157,36 @@ export async function forwardToGoogleSheets(env, record) {
       email: record.email,
       phone: record.phone,
       tier: record.tier,
-      message: record.message,
+      subject: mail.subject,
+      message: mail.plain,
+      htmlBody: mail.html,
       screenshotBase64: record.screenshotBase64 || '',
       timestamp: record.submitted_at || new Date().toISOString(),
-      sendEmail: true,
+      sendEmail: config.gmailEnabled !== false,
       recipientEmail: config.contact?.email || 'team.force.racing.kitsw@gmail.com'
     };
 
     const fetcher = env.__fetch || fetch;
-    await fetcher(url, {
+    const res = await fetcher(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10000)
+      signal: AbortSignal.timeout(6000)
     });
-  } catch (err) {}
+    if (!res.ok) {
+      console.error('Google Apps Script webhook returned non-OK:', res.status);
+    }
+  } catch (err) {
+    console.error('Google Apps Script dispatch failed:', err && err.message ? err.message : err);
+  }
 }
 
-function receipt(record, ctx, env) {
+async function receipt(record, ctx, env, isNew = true) {
   background(ctx, deliverDue(env, record.id));
-  background(ctx, forwardToGoogleSheets(env, record));
-  return json({ ok: true, reference: record.reference, message: 'Registration confirmed. Your official Paddock Pass and QR credential have been generated.' }, 201);
+  if (isNew) {
+    await forwardToGoogleSheets(env, record);
+  }
+  return json({ ok: true, reference: record.reference, message: 'Submission confirmed. Reference: ' + record.reference }, 201);
 }
 
 export async function submit(request, env, ctx) {
@@ -128,13 +196,13 @@ export async function submit(request, env, ctx) {
   const { turnstileToken, idempotencyKey, ...fields } = data;
   const hash = await sha(JSON.stringify(fields));
   const prior = await existing(env, 'website', idempotencyKey, hash);
-  if (prior) return receipt(prior, ctx, env);
+  if (prior) return await receipt(prior, ctx, env, false);
   const config = await settings(env), ready = await readiness(env, request);
   if (!config.formsEnabled || !ready.ready) throw new HttpError(503, 'On-site forms are not ready yet. Please use the published contact routes.');
   if (data.type === 'registration' && campaignState(config) !== 'active') throw new HttpError(400, 'Registration for this campaign is closed.');
   await turnstile(env, request, turnstileToken);
   const saved = await store(env, { ...fields, source: 'website', key: idempotencyKey }, hash);
-  return receipt(saved, ctx, env);
+  return await receipt(saved, ctx, env, true);
 }
 
 export function validateGoogle(data) {
@@ -162,12 +230,12 @@ export async function googleForm(request, env, ctx) {
   const data = validateGoogle(parseJSON(raw));
   const hash = await sha(JSON.stringify(data));
   const prior = await existing(env, 'google_form', data.responseId, hash);
-  if (prior) return receipt(prior, ctx, env);
+  if (prior) return await receipt(prior, ctx, env, false);
   const config = await settings(env);
   if (campaignState(config) !== 'active') throw new HttpError(400, 'Registration for this campaign is closed.');
   // Signed Google submissions bypass browser Turnstile, not the durable outbox.
   // They may be retained while Telegram is temporarily unconfigured; retry sends later.
   const saved = await store(env, { source: 'google_form', type: 'registration', key: data.responseId, externalId: data.responseId,
     email: data.respondentEmail, answers: data.answers, submittedAt: data.submittedAt }, hash);
-  return receipt(saved, ctx, env);
+  return await receipt(saved, ctx, env, true);
 }

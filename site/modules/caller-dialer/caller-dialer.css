@@ -309,6 +309,24 @@
     min-height: 52px;
     justify-content: center;
   }
+  .footer {
+    padding-bottom: 84px;
+  }
+}
+
+.fr-caller-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 120;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: var(--gp-surface, #111524);
+  color: var(--gp-ink, #ffffff);
+  border: 1px solid var(--gp-accent, #ff1801);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 /* ==========================================================================
