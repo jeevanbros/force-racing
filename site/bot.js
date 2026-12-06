@@ -3,14 +3,26 @@
   const app = document.getElementById('app');
   const LOGO = '/force-racing-logo-white-1x1.png';
   const CMDS = ['/start', '/status', '/settings', '/submissions', '/whatsapp', '/email', '/help', '/clear'];
-  const WALLPAPERS = ['default', 'carbon', 'racing', 'midnight'];
-  const savedBg = localStorage.getItem('fr_bot_bg') || 'default';
-  document.documentElement.setAttribute('data-wallpaper', savedBg);
+  const WALLPAPERS = [
+    { key: 'default', theme: 'dark', label: 'Dark' },
+    { key: 'carbon', theme: 'dark', label: 'Carbon' },
+    { key: 'racing', theme: 'dark', label: 'Racing' },
+    { key: 'blueprint', theme: 'dark', label: 'Blueprint' },
+    { key: 'light', theme: 'light', label: 'Light' }
+  ];
+  let wpIdx = Number(localStorage.getItem('fr_bot_wp') || 0);
+  if (!WALLPAPERS[wpIdx]) wpIdx = 0;
+  function applyWp() {
+    const w = WALLPAPERS[wpIdx];
+    document.documentElement.setAttribute('data-theme', w.theme);
+    document.documentElement.setAttribute('data-wallpaper', w.key);
+  }
+  applyWp();
   let st = {
     access: localStorage.getItem('fr_bot_access') || '',
     refresh: localStorage.getItem('fr_bot_refresh') || '',
     user: null, threads: [], thread: null, messages: [],
-    mode: 'login', err: '', modal: null, sideMobile: false, lastMsgId: '', filter: '', bg: savedBg
+    mode: 'login', err: '', modal: null, sideMobile: false, lastMsgId: '', filter: ''
   };
 
   async function api(path, opts = {}) {
@@ -126,25 +138,29 @@
     app.innerHTML = `<div class="shell">
       <aside class="side ${st.sideMobile ? '' : 'hide-m'}">
         <div class="side-top">
-          <div class="side-brand">
+          <a class="side-brand" href="/" title="Back to Force Racing Website" style="text-decoration:none;color:inherit">
             <img src="${LOGO}" alt="Force Racing">
             <div style="min-width:0"><strong style="display:block;font-size:.95rem">Force Racing</strong><small style="color:var(--mu)">@${esc(st.user.username)}</small></div>
-          </div>
+          </a>
+          <a class="btn icon" href="/" title="Back to Website">&#8962;</a>
           <button class="btn icon" id="new-th" title="New Topic">+</button>
         </div>
         <div class="side-search"><input id="th-search" placeholder="Search chats..." value="${esc(st.filter)}"></div>
         <div class="threads">${shownThreads.map(t => `
-          <button class="th ${t.id === st.thread?.id ? 'act' : ''}" data-tid="${t.id}">
-            <img class="th-av" src="${LOGO}" alt="">
-            <div class="th-meta">
-              <div class="th-title">${esc(t.title)}</div>
-              <div class="th-sub">@ForceRacingBot</div>
-            </div>
-          </button>`).join('')}
+          <div class="th-wrap">
+            <button class="th ${t.id === st.thread?.id ? 'act' : ''}" data-tid="${t.id}">
+              <img class="th-av" src="${LOGO}" alt="">
+              <div class="th-meta">
+                <div class="th-title">${esc(t.title)}</div>
+                <div class="th-sub">@ForceRacingBot</div>
+              </div>
+            </button>
+            <button class="del-x" data-del-th="${t.id}" title="Delete chat">&times;</button>
+          </div>`).join('')}
         </div>
         <div class="side-foot">
           <button class="btn" id="notif-btn">Alerts</button>
-          <button class="btn" id="theme-btn">Theme</button>
+          <button class="btn" id="theme-btn">Theme: ${WALLPAPERS[wpIdx].label}</button>
           <button class="btn" id="prof-btn">Account</button>
           ${st.user.role === 'admin' ? '<button class="btn" id="adm-btn">Admin</button>' : '<button class="btn" id="out-btn">Logout</button>'}
           ${st.user.role === 'admin' ? '<button class="btn full" id="out-btn">Logout</button>' : ''}
@@ -160,7 +176,7 @@
                 ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="${b.url.includes('wa.me') || b.url.includes('whatsapp.com') ? 'wa' : ''}">${esc(b.text)}</a>`
                 : `<button type="button" data-cb="${esc(b.callback_data)}" data-mid="${m.id}">${esc(b.text)}</button>`
               ).join('')}</div>`).join('')}</div>` : ''}
-              <div class="msg-meta">${new Date(m.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${m.sender === 'user' ? '✓✓' : ''}</div>
+              <div class="msg-meta">${new Date(m.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${m.sender === 'user' ? '✓✓' : ''}<button class="msg-del" data-del-msg="${m.id}" title="Delete message">&times;</button></div>
             </div>
           </div>`).join('')}
         </div>
@@ -179,22 +195,10 @@
     document.getElementById('back-m').onclick = () => { st.sideMobile = !st.sideMobile; render(); };
     document.getElementById('th-search').oninput = (e) => { st.filter = e.target.value; render(); };
     document.getElementById('theme-btn').onclick = () => {
-      const root = document.documentElement;
-      const isLight = root.getAttribute('data-theme') === 'light';
-      if (isLight) {
-        root.setAttribute('data-theme', 'dark');
-        st.bg = 'default';
-      } else {
-        const idx = (WALLPAPERS.indexOf(st.bg) + 1) % (WALLPAPERS.length + 1);
-        if (idx === WALLPAPERS.length) {
-          root.setAttribute('data-theme', 'light');
-        } else {
-          root.setAttribute('data-theme', 'dark');
-          st.bg = WALLPAPERS[idx];
-        }
-      }
-      root.setAttribute('data-wallpaper', st.bg);
-      localStorage.setItem('fr_bot_bg', st.bg);
+      wpIdx = (wpIdx + 1) % WALLPAPERS.length;
+      applyWp();
+      localStorage.setItem('fr_bot_wp', String(wpIdx));
+      render();
     };
     document.getElementById('notif-btn').onclick = async () => {
       if ('Notification' in window) await Notification.requestPermission();
@@ -211,6 +215,16 @@
     };
     document.querySelectorAll('[data-tid]').forEach(b => b.onclick = async () => {
       st.thread = st.threads.find(t => t.id === b.dataset.tid); st.sideMobile = false; await loadChat();
+    });
+    document.querySelectorAll('[data-del-th]').forEach(b => b.onclick = async () => {
+      const d = await api('/api/bot/threads?thread_id=' + encodeURIComponent(b.dataset.delTh), { method: 'DELETE' });
+      if (st.thread?.id === b.dataset.delTh) st.thread = d.thread;
+      await loadChat();
+    });
+    document.querySelectorAll('[data-del-msg]').forEach(b => b.onclick = async () => {
+      st.messages = st.messages.filter(m => m.id !== b.dataset.delMsg);
+      render();
+      await api('/api/bot/messages?message_id=' + encodeURIComponent(b.dataset.delMsg), { method: 'DELETE' });
     });
     document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => sendMsg(b.dataset.cmd));
     document.querySelectorAll('[data-cb]').forEach(b => b.onclick = async () => {
@@ -238,8 +252,16 @@
   }
 
   async function sendMsg(text) {
-    await api('/api/bot/messages', { method: 'POST', body: JSON.stringify({ thread_id: st.thread?.id, text }) });
-    await loadChat();
+    const tempId = 'tmp-' + Date.now();
+    st.messages.push({ id: tempId, sender: 'user', text, created_at: Math.floor(Date.now() / 1000) });
+    render();
+    const res = await api('/api/bot/messages', { method: 'POST', body: JSON.stringify({ thread_id: st.thread?.id, text }) });
+    if (res.appended) {
+      st.messages = st.messages.filter(m => m.id !== tempId).concat(res.appended);
+      render();
+    } else {
+      await loadChat();
+    }
   }
 
   function renderModal() {

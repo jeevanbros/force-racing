@@ -333,6 +333,21 @@ export async function botApi(request, env) {
     return json({ thread: await stmt(env, 'SELECT * FROM bot_threads WHERE id=?', id).first() }, 201);
   }
 
+  if (path === '/api/bot/threads' && m === 'DELETE') {
+    const tid = url.searchParams.get('thread_id');
+    if (!tid) throw new HttpError(400, 'thread_id required.');
+    await stmt(env, 'DELETE FROM bot_threads WHERE id=? AND user_id=?', tid, user.id).run();
+    const next = await ensureDefaultThread(env, user.id);
+    return json({ ok: true, thread: next });
+  }
+
+  if (path === '/api/bot/messages' && m === 'DELETE') {
+    const mid = url.searchParams.get('message_id');
+    if (!mid) throw new HttpError(400, 'message_id required.');
+    await stmt(env, 'DELETE FROM bot_messages WHERE id=? AND thread_id IN (SELECT id FROM bot_threads WHERE user_id=?)', mid, user.id).run();
+    return json({ ok: true });
+  }
+
   if (path === '/api/bot/messages' && m === 'GET') {
     const tid = url.searchParams.get('thread_id');
     const th = tid
@@ -358,14 +373,21 @@ export async function botApi(request, env) {
       : await ensureDefaultThread(env, user.id);
     if (!th) throw new HttpError(404, 'Thread not found.');
     const t = now();
+    const userMsgId = crypto.randomUUID();
     await stmt(env, 'INSERT INTO bot_messages(id,thread_id,sender,text,created_at) VALUES(?,?,?,?,?)',
-      crypto.randomUUID(), th.id, 'user', text, t).run();
+      userMsgId, th.id, 'user', text, t).run();
     const reply = await processBotTurn(env, user, th.id, text);
     const botMsgId = crypto.randomUUID();
     await stmt(env, 'INSERT INTO bot_messages(id,thread_id,sender,text,inline_keyboard,reply_keyboard,created_at) VALUES(?,?,?,?,?,?,?)',
       botMsgId, th.id, 'bot', reply.text, reply.inline ? JSON.stringify(reply.inline) : null, JSON.stringify(REPLY_KB), t + 1).run();
     await stmt(env, 'UPDATE bot_threads SET updated_at=? WHERE id=?', t + 1, th.id).run();
-    return json({ ok: true });
+    return json({
+      ok: true,
+      appended: [
+        { id: userMsgId, thread_id: th.id, sender: 'user', text, inline_keyboard: null, created_at: t },
+        { id: botMsgId, thread_id: th.id, sender: 'bot', text: reply.text, inline_keyboard: reply.inline, created_at: t + 1 }
+      ]
+    });
   }
 
   if (path === '/api/bot/callback' && m === 'POST') {
