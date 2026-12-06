@@ -80,16 +80,16 @@ function formatBotSubmission(sub, statusLabel = 'New') {
   const isRec = isRecruitmentSubmission(sub);
   const typeLabel = isRec ? 'Recruitment' : sub.type === 'sponsor' ? 'Sponsorship' : sub.type === 'donate' ? 'Contribution' : sub.type === 'registration' ? 'Registration' : 'Inquiry';
   const lines = [
-    `**${sub.reference || 'N/A'}** · ${typeLabel}`,
+    `**New ${typeLabel}** · \`${sub.reference || 'N/A'}\``,
     `• **Type:** ${typeLabel}`,
     `• **Name:** ${sub.name || 'N/A'}`,
-    `• **Organization / Batch:** ${sub.organization || 'N/A'}`,
+    `• **Organization:** ${sub.organization || 'N/A'}`,
     `• **${isRec ? 'Subsystem' : 'Tier'}:** ${sub.tier || 'N/A'}`,
     `• **Phone:** ${sub.phone || 'N/A'}`,
     `• **Email:** ${sub.email || 'N/A'}`,
-    `• **Status:** ${statusLabel}`,
-    sub.message ? `\n**Details / Skills:**\n${sub.message}` : ''
-  ].filter(Boolean);
+    `• **Description:** ${sub.message || 'N/A'}`,
+    `• **Status:** ${statusLabel}`
+  ];
   const inline = [];
   const waUrl = buildWhatsAppLeadLink(sub);
   if (waUrl) inline.push([{ text: isRec ? 'Send WhatsApp Welcome' : 'Chat on WhatsApp', url: waUrl }]);

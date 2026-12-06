@@ -26,9 +26,13 @@ test('buildSubmissionEmail generates logo-watermarked per-type emails with Whats
   assert.equal(rec.subject, 'Force Racing — New Recruitment');
   assert.doesNotMatch(rec.subject, /RECRUITMENT DOSSIER/);
   assert.doesNotMatch(rec.subject, /FR-ME-2Y-AER-4K9A/);
+  assert.doesNotMatch(rec.html, /Force Racing Bot/);
   assert.match(rec.html, /Official Team ID/);
   assert.match(rec.html, /FR-ME-2Y-AER-4K9A/);
   assert.match(rec.html, /force-racing-logo-white-1x1\.png/);
+  for (const label of ['Type', 'Name', 'Organization', 'Subsystem', 'Phone', 'Email', 'Description']) {
+    assert.match(rec.html, new RegExp(`>${label}<`));
+  }
   assert.match(rec.html, /https:\/\/wa\.me\/919876543210\?text=/);
   assert.match(rec.html, /Send WhatsApp Welcome/);
   assert.match(rec.html, /Join WhatsApp community/);
@@ -46,6 +50,7 @@ test('buildSubmissionEmail generates logo-watermarked per-type emails with Whats
   }, { forApplicant: true });
   assert.equal(appRec.subject, 'Force Racing — New Recruitment');
   assert.match(appRec.html, /Join WhatsApp community/);
+  assert.doesNotMatch(appRec.html, /Send WhatsApp Welcome/);
   assert.doesNotMatch(appRec.html, /Send WhatsApp invitation/);
 
   const spn = buildSubmissionEmail({
@@ -59,7 +64,9 @@ test('buildSubmissionEmail generates logo-watermarked per-type emails with Whats
     message: 'Interested in Gold tier.'
   });
   assert.equal(spn.subject, 'Force Racing — Sponsorship & Collaboration Proposal');
-  assert.doesNotMatch(spn.html, /Send WhatsApp invitation/);
+  assert.match(spn.html, /Reference ID/);
+  assert.doesNotMatch(spn.html, /Send WhatsApp Welcome/);
+  assert.doesNotMatch(spn.html, /Join WhatsApp community/);
 });
 
 test('Telegram notificationText & deliverDue attach WhatsApp inline buttons for recruitment', async () => {

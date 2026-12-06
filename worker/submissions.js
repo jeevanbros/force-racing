@@ -122,94 +122,60 @@ export function buildSubmissionEmail(record, opts = {}) {
   const templates = {
     recruitment: {
       title: 'New Recruitment',
-      subtitle: 'Force Racing · KITS Warangal',
-      sectionLabel: 'Candidate Statement & Technical Skills',
-      footerNote: 'Action: Subsystem leads review candidate profile and schedule Central Workshop interview.',
-      rows: [
-        ['Candidate Name', record.name || 'N/A'],
-        ['Roll No / Branch & Year', record.organization || 'N/A'],
-        ['Preferred Subsystem', record.tier || 'N/A'],
-        ['Email', record.email || 'N/A'],
-        ['Mobile / WhatsApp', record.phone || 'N/A'],
-        ['Submitted At', submitted]
-      ]
+      footerNote: 'Action: Subsystem leads review candidate profile and schedule Central Workshop interview.'
     },
     sponsor: {
       title: 'Sponsorship & Collaboration Proposal',
-      subtitle: 'Brand Integration · SUPRA SAEINDIA & Formula Bharat',
-      sectionLabel: 'Partnership Scope & Proposal Notes',
-      footerNote: 'Action: Partnership & Corporate PR team to follow up with official deck and livery slot allocation.',
-      rows: [
-        ['Organization / Brand', record.organization || 'N/A'],
-        ['Contact Person', record.name || 'N/A'],
-        ['Selected Tier', record.tier || 'General Partnership'],
-        ['Email', record.email || 'N/A'],
-        ['Phone', record.phone || 'N/A'],
-        ['Submitted At', submitted]
-      ]
+      footerNote: 'Action: Partnership & Corporate PR team to follow up with official deck and livery slot allocation.'
     },
     donate: {
       title: 'Contribution & Support Receipt',
-      subtitle: 'Force Racing Engineering Fund · KITS Warangal',
-      sectionLabel: 'Contributor Message',
-      footerNote: 'Action: Acknowledge contribution and issue official Force Racing citation.',
-      rows: [
-        ['Contributor Name', record.name || 'N/A'],
-        ['Organization / Batch', record.organization || 'Individual'],
-        ['Email', record.email || 'N/A'],
-        ['Phone', record.phone || 'N/A'],
-        ['Submitted At', submitted]
-      ]
+      footerNote: 'Action: Acknowledge contribution and issue official Force Racing citation.'
     },
     registration: {
       title: 'Event Registration Confirmed',
-      subtitle: 'Force Racing · KITS Warangal',
-      sectionLabel: 'Registration Notes',
-      footerNote: 'Action: Trackside pass provisioned.',
-      rows: [
-        ['Participant Name', record.name || 'N/A'],
-        ['College / Org', record.organization || 'N/A'],
-        ['Email', record.email || 'N/A'],
-        ['Phone', record.phone || 'N/A'],
-        ['Submitted At', submitted]
-      ]
+      footerNote: 'Action: Trackside pass provisioned.'
     },
     contact: {
       title: 'New Website Inquiry',
-      subtitle: 'Force Racing Communications · KITS Warangal',
-      sectionLabel: 'Inquiry Message',
-      footerNote: 'Action: Team Manager / Communications Lead to respond.',
-      rows: [
-        ['Sender Name', record.name || 'N/A'],
-        ['Organization', record.organization || 'N/A'],
-        ['Email', record.email || 'N/A'],
-        ['Phone', record.phone || 'N/A'],
-        ['Submitted At', submitted]
-      ]
+      footerNote: 'Action: Team Manager / Communications Lead to respond.'
     }
   };
 
   const tpl = templates[record.type] || templates.contact;
+  const rows = [
+    ['Type', record.type || 'contact'],
+    ['Name', record.name || 'N/A'],
+    ['Organization', record.organization || (record.type === 'donate' ? 'Individual' : 'N/A')],
+    ['Subsystem', record.tier || 'N/A'],
+    ['Phone', record.phone || 'N/A'],
+    ['Email', record.email || 'N/A'],
+    ['Description', record.message || 'N/A']
+  ];
   const subject = record.type === 'recruitment' ? 'Force Racing — New Recruitment' : `Force Racing — ${tpl.title}`;
-  const plain = `${subject}\n${idLabel}: ${record.reference}\n\n` + tpl.rows.map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\n${tpl.sectionLabel}:\n${record.message || 'N/A'}\n\n${tpl.footerNote}`;
-  const trs = tpl.rows.map(([k, v]) => `<tr><td style="padding:9px 12px;border-bottom:1px solid #24293d;color:#94a3b8;font-size:12px;text-transform:uppercase;letter-spacing:.06em;width:36%">${escHtml(k)}</td><td style="padding:9px 12px;border-bottom:1px solid #24293d;color:#ffffff;font-size:14px;font-weight:700;font-family:Arial,sans-serif">${escHtml(v)}</td></tr>`).join('');
+  const plain = `${subject}\n${idLabel}: ${record.reference}\n\n` + rows.map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\nSubmitted At: ${submitted}\n${tpl.footerNote}`;
+  const trs = rows.map(([k, v]) => `<tr><td style="padding:9px 12px;border-bottom:1px solid #24293d;color:#94a3b8;font-size:12px;text-transform:uppercase;letter-spacing:.06em;width:34%;vertical-align:top">${escHtml(k)}</td><td style="padding:9px 12px;border-bottom:1px solid #24293d;color:#ffffff;font-size:14px;font-weight:700;font-family:Arial,sans-serif;white-space:pre-wrap">${escHtml(v)}</td></tr>`).join('');
+
+  const waButtons = record.type === 'recruitment'
+    ? (isApplicant
+      ? `<div style="margin-top:18px;text-align:center"><a href="${waCommunity}" style="display:inline-block;padding:12px 24px;background:#25D366;color:#050609;font-weight:700;font-size:14px;border-radius:8px;text-decoration:none">Join WhatsApp community</a></div>`
+      : `<div style="margin-top:18px;text-align:center">` +
+        (waLeadUrl ? `<a href="${waLeadUrl}" style="display:inline-block;margin:0 6px 8px;padding:12px 20px;background:#181e30;color:#ffffff;border:1px solid #334155;font-weight:700;font-size:13px;border-radius:8px;text-decoration:none">Send WhatsApp Welcome</a>` : '') +
+        `<a href="${waCommunity}" style="display:inline-block;margin:0 6px 8px;padding:12px 22px;background:#25D366;color:#050609;font-weight:700;font-size:14px;border-radius:8px;text-decoration:none">Join WhatsApp community</a></div>`)
+    : '';
 
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#090b10;font-family:Arial,Helvetica,sans-serif;color:#ffffff">` +
     `<div style="max-width:640px;margin:0 auto;background-color:#111524;border:1px solid #24293d;border-top:3px solid #ff1801;border-radius:12px;overflow:hidden">` +
     `<table role="presentation" style="width:100%;border-collapse:collapse;background:#0d101c;border-bottom:1px solid #24293d"><tr>` +
     `<td style="padding:18px 0 18px 24px;width:58px;vertical-align:middle"><img src="${logoUrl}" alt="Force Racing" width="46" height="46" style="display:block;border-radius:10px;border:1px solid rgba(255,255,255,0.16)"></td>` +
-    `<td style="padding:18px 24px 18px 12px;vertical-align:middle"><h2 style="margin:0;font-size:20px;color:#ffffff;font-weight:700">${escHtml(tpl.title)}</h2>` +
-    `<div style="font-size:12px;color:#94a3b8;margin-top:3px">${escHtml(tpl.subtitle)}</div></td></tr></table>` +
+    `<td style="padding:18px 24px 18px 12px;vertical-align:middle"><h2 style="margin:0;font-size:20px;color:#ffffff;font-weight:700">${escHtml(tpl.title)}</h2></td></tr></table>` +
     `<div style="padding:22px 24px">` +
-    `<div style="margin-bottom:18px;padding:16px 18px;background:#090b10;border:1px solid #2b334e;border-left:4px solid #ff1801;border-radius:10px">` +
-    `<div style="font-size:11px;letter-spacing:1.4px;color:#94a3b8;text-transform:uppercase;font-weight:700">${escHtml(idLabel)}</div>` +
-    `<div style="margin-top:6px;font-size:20px;font-weight:800;color:#00f0ff;font-family:monospace;letter-spacing:.06em">${escHtml(record.reference)}</div></div>` +
+    `<div style="margin:0 auto 20px;padding:16px 20px;background:#090b10;border:1px solid #2b334e;border-left:4px solid #ff1801;border-right:4px solid #00f0ff;border-radius:10px;text-align:center">` +
+    `<div style="font-size:11px;letter-spacing:1.6px;color:#94a3b8;text-transform:uppercase;font-weight:700">${escHtml(idLabel)}</div>` +
+    `<div style="margin-top:6px;font-size:22px;font-weight:800;color:#00f0ff;font-family:monospace;letter-spacing:.08em">${escHtml(record.reference)}</div></div>` +
     `<table style="width:100%;border-collapse:collapse">${trs}</table>` +
-    `<div style="margin-top:18px;padding:14px 16px;background:#090b10;border-left:3px solid #ff1801;border-radius:6px">` +
-    `<div style="font-size:11px;letter-spacing:1px;color:#94a3b8;text-transform:uppercase;margin-bottom:6px">${escHtml(tpl.sectionLabel)}</div>` +
-    `<div style="font-size:14px;line-height:1.55;color:#e2e8f0;white-space:pre-wrap">${escHtml(record.message || 'N/A')}</div></div>` +
-    `<p style="margin:18px 0 0;font-size:12px;color:#94a3b8">${escHtml(isApplicant ? 'Keep your Official Team ID safe for your Central Workshop interview. Join our WhatsApp community below for live updates.' : tpl.footerNote)}</p>` +
-    (waLeadUrl ? `<div style="margin-top:14px"><a href="${waLeadUrl}" style="display:inline-block;margin-right:10px;margin-bottom:8px;padding:11px 18px;background:#25D366;color:#050609;font-weight:700;font-size:13px;border-radius:8px;text-decoration:none">Send WhatsApp Welcome</a><a href="${waCommunity}" style="display:inline-block;margin-bottom:8px;padding:11px 18px;background:#181e30;color:#ffffff;border:1px solid #334155;font-weight:700;font-size:13px;border-radius:8px;text-decoration:none">Join WhatsApp community</a></div>` : (isApplicant && record.type === 'recruitment' ? `<div style="margin-top:14px"><a href="${waCommunity}" style="display:inline-block;padding:12px 22px;background:#25D366;color:#050609;font-weight:700;font-size:14px;border-radius:8px;text-decoration:none">Join WhatsApp community</a></div>` : '')) +
+    waButtons +
+    `<p style="margin:18px 0 0;font-size:12px;color:#94a3b8">${escHtml(isApplicant ? 'Keep your Official Team ID safe for your Central Workshop interview. Join our WhatsApp community above for live updates.' : tpl.footerNote)}</p>` +
     `</div>` +
     `<div style="padding:14px 24px;background:#090b10;border-top:1px solid #24293d;font-size:11px;color:#64748b;text-align:center">Force Racing India · Central Workshop, KITS Warangal · Dream. Build. Race.</div>` +
     `</div></body></html>`;
