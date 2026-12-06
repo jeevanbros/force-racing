@@ -112,10 +112,11 @@ export async function store(env, record, payloadHash) {
   return { ...record, ...saved };
 }
 
-export function buildSubmissionEmail(record) {
+export function buildSubmissionEmail(record, opts = {}) {
   const logoUrl = 'https://force-racing.force-racing.workers.dev/force-racing-logo-white-1x1.png';
   const waCommunity = WHATSAPP_COMMUNITY_URL;
-  const waLeadUrl = record.type === 'recruitment' ? buildWhatsAppLeadLink(record) : '';
+  const isApplicant = Boolean(opts.forApplicant);
+  const waLeadUrl = record.type === 'recruitment' && !isApplicant ? buildWhatsAppLeadLink(record) : '';
   const submitted = record.submitted_at || new Date().toISOString();
   const templates = {
     recruitment: {
@@ -213,8 +214,8 @@ export function buildSubmissionEmail(record) {
     `<div style="margin-top:18px;padding:14px 16px;background:rgba(9,11,16,0.86);border-left:3px solid #ff1801;border-radius:4px">` +
     `<div style="font-size:11px;letter-spacing:1px;color:#94a3b8;text-transform:uppercase;margin-bottom:6px">${escHtml(tpl.sectionLabel)}</div>` +
     `<div style="font-size:14px;line-height:1.55;color:#e2e8f0;white-space:pre-wrap">${escHtml(record.message || 'N/A')}</div></div>` +
-    `<p style="margin:18px 0 0;font-size:12px;color:#94a3b8">${escHtml(tpl.footerNote)}</p>` +
-    (waLeadUrl ? `<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px"><a href="${waLeadUrl}" style="display:inline-block;padding:10px 16px;background:#25D366;color:#050609;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none">Send WhatsApp Welcome &rarr;</a><a href="${waCommunity}" style="display:inline-block;padding:10px 16px;background:#181e30;color:#ffffff;border:1px solid #334155;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none">Force Racing Community</a></div>` : '') +
+    `<p style="margin:18px 0 0;font-size:12px;color:#94a3b8">${escHtml(isApplicant ? 'Keep your Official Team ID safe for your Central Workshop interview. Join our WhatsApp Community below for live updates.' : tpl.footerNote)}</p>` +
+    (waLeadUrl ? `<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px"><a href="${waLeadUrl}" style="display:inline-block;padding:10px 16px;background:#25D366;color:#050609;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none">Send WhatsApp Welcome &rarr;</a><a href="${waCommunity}" style="display:inline-block;padding:10px 16px;background:#181e30;color:#ffffff;border:1px solid #334155;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none">Force Racing Community</a></div>` : (isApplicant ? `<div style="margin-top:14px"><a href="${waCommunity}" style="display:inline-block;padding:10px 16px;background:#25D366;color:#050609;font-weight:700;font-size:13px;border-radius:6px;text-decoration:none">Join Force Racing Community &rarr;</a></div>` : '')) +
     `</div>` +
     `<div style="padding:14px 24px;background:#090b10;border-top:1px solid #24293d;font-size:11px;color:#64748b;text-align:center">Force Racing India · Central Workshop, KITS Warangal · Dream. Build. Race.</div>` +
     `</div></body></html>`;
@@ -234,7 +235,8 @@ export async function forwardToGoogleSheets(env, record) {
     else if (record.type === 'contact') eventSheet = 'Inquiries';
 
     const mail = buildSubmissionEmail(record);
-    const payload = {
+    const teamEmail = config.contact?.email || 'team.force.racing.kitsw@gmail.com';
+    const basePayload = {
       action: 'submit',
       eventSheet,
       type: record.type,
@@ -252,18 +254,38 @@ export async function forwardToGoogleSheets(env, record) {
       screenshotBase64: record.screenshotBase64 || '',
       timestamp: record.submitted_at || new Date().toISOString(),
       sendEmail: config.gmailEnabled !== false,
-      recipientEmail: config.contact?.email || 'team.force.racing.kitsw@gmail.com'
+      recipientEmail: teamEmail
     };
 
     const fetcher = env.__fetch || fetch;
     const res = await fetcher(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(6000)
+      body: JSON.stringify(basePayload),
+      signal: AbortSignal.timeout(12000)
     });
     if (!res.ok) {
       console.error('Google Apps Script webhook returned non-OK:', res.status);
+    }
+
+    // Also dispatch official Team ID & welcome email directly to recruitment applicant
+    if (record.type === 'recruitment' && record.email && config.gmailEnabled !== false && record.email.toLowerCase() !== teamEmail.toLowerCase()) {
+      const appMail = buildSubmissionEmail(record, { forApplicant: true });
+      const resApp = await fetcher(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...basePayload,
+          subject: appMail.subject,
+          message: appMail.plain,
+          htmlBody: appMail.html,
+          recipientEmail: record.email
+        }),
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!resApp.ok) {
+        console.error('Applicant email dispatch returned non-OK:', resApp.status);
+      }
     }
   } catch (err) {
     console.error('Google Apps Script dispatch failed:', err && err.message ? err.message : err);

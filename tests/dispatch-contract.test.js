@@ -133,11 +133,13 @@ test('submit() dispatches sync email for new submission and skips email on idemp
     idempotencyKey: 'key_1234567890abcdef'
   };
 
-  // First submission: sends email synchronously
+  // First submission: sends email synchronously to both team and applicant
   const res1 = await submit(req('https://force-racing.force-racing.workers.dev/api/submissions', { 'Content-Type': 'application/json' }, JSON.stringify(payload)), env, ctx);
   assert.equal(res1.status, 201);
-  assert.equal(fetchCalls.length, 1);
+  assert.equal(fetchCalls.length, 2);
   assert.equal(fetchCalls[0].body.sendEmail, true);
+  assert.equal(fetchCalls[0].body.recipientEmail, 'team@example.com');
+  assert.equal(fetchCalls[1].body.recipientEmail, 'ananya@example.com');
   assert.match(fetchCalls[0].body.subject, /RECRUITMENT DOSSIER/);
 
   // Idempotent retry with matching payload_hash: skips duplicate email
@@ -147,5 +149,5 @@ test('submit() dispatches sync email for new submission and skips email on idemp
   }))));
   const res2 = await submit(req('https://force-racing.force-racing.workers.dev/api/submissions', { 'Content-Type': 'application/json' }, JSON.stringify(payload)), env, ctx);
   assert.equal(res2.status, 201);
-  assert.equal(fetchCalls.length, 1);
+  assert.equal(fetchCalls.length, 2);
 });
