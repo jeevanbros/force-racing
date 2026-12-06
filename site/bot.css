@@ -18,8 +18,11 @@ button, input { font: inherit; color: inherit; }
 .auth-tabs { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; margin-bottom: 16px; }
 .auth-tabs button { flex: 1; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--mu); font-weight: 600; cursor: pointer; }
 .auth-tabs button.act { background: var(--s2); color: var(--tx); }
-.field { margin-bottom: 12px; }
+.field { margin-bottom: 12px; position: relative; }
 .field input { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--bd); background: var(--bg); outline: none; }
+.field.pw input { padding-right: 42px; }
+.pw-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--mu); cursor: pointer; padding: 6px; display: grid; place-items: center; }
+.pw-eye:hover { color: var(--tx); }
 .field input:focus { border-color: var(--ac); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--bd); background: var(--s2); cursor: pointer; font-weight: 600; font-size: .86rem; text-decoration: none; }
 .btn.pri { background: var(--ac); border-color: var(--ac); color: #fff; width: 100%; padding: 11px; }

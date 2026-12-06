@@ -258,18 +258,6 @@ export async function botApi(request, env) {
     return json(await issueTokens(env, user));
   }
 
-  if (path === '/api/bot/auth/guest' && m === 'POST') {
-    await rate(env, request, 'bot-auth', 10, 300);
-    const id = crypto.randomUUID(), t = now();
-    const suffix = random().slice(0, 6);
-    const uname = `guest_${suffix}`;
-    await stmt(env, 'INSERT INTO bot_users(id,email,username,display_name,password_hash,avatar_color,role,is_guest,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
-      id, null, uname, `Guest ${suffix.toUpperCase()}`, null, '#00f0ff', 'user', 1, t).run();
-    const user = await stmt(env, 'SELECT * FROM bot_users WHERE id=?', id).first();
-    await ensureDefaultThread(env, id);
-    return json(await issueTokens(env, user), 201);
-  }
-
   if (path === '/api/bot/auth/refresh' && m === 'POST') {
     await rate(env, request, 'bot-auth', 20, 300);
     const d = parseJSON(await readBody(request, 4096));

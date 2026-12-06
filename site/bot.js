@@ -106,21 +106,16 @@
         <form id="auth-f">
           ${st.mode === 'signup' ? '<div class="field"><input name="display_name" placeholder="Display Name" required></div><div class="field"><input name="username" placeholder="Username (e.g. jeevan)" required></div>' : ''}
           <div class="field"><input name="email" type="email" placeholder="Email address" required></div>
-          <div class="field"><input name="password" type="password" placeholder="Password" required></div>
+          <div class="field pw"><input id="pw-in" name="password" type="password" placeholder="Password" required><button type="button" class="pw-eye" id="pw-eye" aria-label="Show password">&#128065;</button></div>
           ${st.err ? `<div class="err">${esc(st.err)}</div>` : ''}
           <button class="btn pri" type="submit">${st.mode === 'login' ? 'Sign In' : 'Create Account'}</button>
         </form>
-        <button class="btn" id="guest-btn" style="width:100%;margin-top:10px">Guest Mode</button>
       </div></div>`;
       document.getElementById('m-login').onclick = () => { st.mode = 'login'; st.err = ''; render(); };
       document.getElementById('m-signup').onclick = () => { st.mode = 'signup'; st.err = ''; render(); };
-      document.getElementById('guest-btn').onclick = async () => {
-        try {
-          const d = await api('/api/bot/auth/guest', { method: 'POST', body: '{}' });
-          st.access = d.access_token; st.refresh = d.refresh_token; st.user = d.user;
-          localStorage.setItem('fr_bot_access', st.access); localStorage.setItem('fr_bot_refresh', st.refresh);
-          await loadChat();
-        } catch (e) { st.err = e.message; render(); }
+      document.getElementById('pw-eye').onclick = () => {
+        const pw = document.getElementById('pw-in');
+        pw.type = pw.type === 'password' ? 'text' : 'password';
       };
       document.getElementById('auth-f').onsubmit = async (e) => {
         e.preventDefault();
