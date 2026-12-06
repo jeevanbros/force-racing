@@ -112,23 +112,107 @@ export async function store(env, record, payloadHash) {
 }
 
 function buildSubmissionEmail(record) {
-  const isRecruit = record.type === 'recruitment';
-  const typeLabel = isRecruit ? 'Team Recruitment' : record.type === 'sponsor' ? 'Sponsorship Proposal' : record.type === 'donate' ? 'Contribution' : record.type === 'registration' ? 'F1 Sim Registration' : 'General Inquiry';
-  const subject = `[Force Racing] ${typeLabel} · ${record.reference} — ${record.name || 'Submission'}`;
+  const logoUrl = 'https://force-racing.force-racing.workers.dev/force-racing-logo-white-1x1.png';
   const submitted = record.submitted_at || new Date().toISOString();
-  const rows = [
-    ['Reference ID', record.reference],
-    ['Category', typeLabel],
-    ['Full Name', record.name || 'N/A'],
-    [isRecruit ? 'Roll No / Branch & Year' : 'Organisation / College', record.organization || 'N/A'],
-    [isRecruit ? 'Preferred Subsystem' : 'Tier / Track', record.tier || 'N/A'],
-    ['Email', record.email || 'N/A'],
-    ['Phone / WhatsApp', record.phone || 'N/A'],
-    ['Submitted At', submitted]
-  ];
-  const plain = `${subject}\n\n` + rows.map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\nStatement / Details:\n${record.message || 'N/A'}`;
-  const trs = rows.map(([k, v]) => `<tr><td style="padding:8px 12px;border-bottom:1px solid #24293d;color:#94a3b8;font-size:12px;text-transform:uppercase;letter-spacing:.06em;width:36%">${escHtml(k)}</td><td style="padding:8px 12px;border-bottom:1px solid #24293d;color:#ffffff;font-size:14px;font-weight:600">${escHtml(v)}</td></tr>`).join('');
-  const html = `<!doctype html><html><body style="margin:0;padding:20px;background:#090b10;font-family:Arial,sans-serif;color:#ffffff"><div style="max-width:640px;margin:0 auto;background:#111524;border:1px solid #24293d;border-top:3px solid #ff1801;border-radius:8px;overflow:hidden"><div style="padding:20px 24px;background:#0d101c;border-bottom:1px solid #24293d"><div style="font-size:11px;letter-spacing:2px;color:#00f0ff;text-transform:uppercase;font-weight:700">Force Racing · KITS Warangal</div><h2 style="margin:6px 0 0;font-size:20px;color:#ffffff">${escHtml(typeLabel)} — ${escHtml(record.reference)}</h2></div><div style="padding:20px 24px"><table style="width:100%;border-collapse:collapse">${trs}</table><div style="margin-top:18px;padding:14px 16px;background:#090b10;border-left:3px solid #ff1801;border-radius:4px"><div style="font-size:11px;letter-spacing:1px;color:#94a3b8;text-transform:uppercase;margin-bottom:6px">Candidate / Partner Details</div><div style="font-size:14px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap">${escHtml(record.message || 'N/A')}</div></div></div></div></body></html>`;
+  const templates = {
+    recruitment: {
+      badge: 'RECRUITMENT DOSSIER',
+      title: 'Candidate Application Received',
+      subtitle: 'Central Workshop · Subsystem Evaluation Queue',
+      sectionLabel: 'Candidate Statement & Technical Skills',
+      footerNote: 'Action: Subsystem leads review candidate profile and schedule Central Workshop interview.',
+      rows: [
+        ['Official Team ID', record.reference],
+        ['Candidate Name', record.name || 'N/A'],
+        ['Roll No / Branch & Year', record.organization || 'N/A'],
+        ['Preferred Subsystem', record.tier || 'N/A'],
+        ['Email', record.email || 'N/A'],
+        ['Mobile / WhatsApp', record.phone || 'N/A'],
+        ['Submitted At', submitted]
+      ]
+    },
+    sponsor: {
+      badge: 'PARTNERSHIP DESK',
+      title: 'Sponsorship & Collaboration Proposal',
+      subtitle: 'Brand Integration · SUPRA SAEINDIA & Formula Bharat',
+      sectionLabel: 'Partnership Scope & Proposal Notes',
+      footerNote: 'Action: Partnership & Corporate PR team to follow up with official deck and livery slot allocation.',
+      rows: [
+        ['Proposal Reference', record.reference],
+        ['Organization / Brand', record.organization || 'N/A'],
+        ['Contact Person', record.name || 'N/A'],
+        ['Selected Tier', record.tier || 'General Partnership'],
+        ['Email', record.email || 'N/A'],
+        ['Phone', record.phone || 'N/A'],
+        ['Submitted At', submitted]
+      ]
+    },
+    donate: {
+      badge: 'TEAM BACKING',
+      title: 'Contribution & Support Receipt',
+      subtitle: 'Force Racing Engineering Fund · KITS Warangal',
+      sectionLabel: 'Contributor Message',
+      footerNote: 'Action: Acknowledge contribution and issue official Force Racing citation.',
+      rows: [
+        ['Contribution Ref', record.reference],
+        ['Contributor Name', record.name || 'N/A'],
+        ['Organization / Batch', record.organization || 'Individual'],
+        ['Email', record.email || 'N/A'],
+        ['Phone', record.phone || 'N/A'],
+        ['Submitted At', submitted]
+      ]
+    },
+    registration: {
+      badge: 'TRACKSIDE CREDENTIAL',
+      title: 'Event Registration Confirmed',
+      subtitle: 'Force Racing · KITS Warangal',
+      sectionLabel: 'Registration Notes',
+      footerNote: 'Action: Trackside pass provisioned.',
+      rows: [
+        ['Pass Reference', record.reference],
+        ['Participant Name', record.name || 'N/A'],
+        ['College / Org', record.organization || 'N/A'],
+        ['Email', record.email || 'N/A'],
+        ['Phone', record.phone || 'N/A'],
+        ['Submitted At', submitted]
+      ]
+    },
+    contact: {
+      badge: 'GENERAL INQUIRY',
+      title: 'New Website Inquiry',
+      subtitle: 'Force Racing Communications · KITS Warangal',
+      sectionLabel: 'Inquiry Message',
+      footerNote: 'Action: Team Manager / Communications Lead to respond.',
+      rows: [
+        ['Inquiry Reference', record.reference],
+        ['Sender Name', record.name || 'N/A'],
+        ['Organization', record.organization || 'N/A'],
+        ['Email', record.email || 'N/A'],
+        ['Phone', record.phone || 'N/A'],
+        ['Submitted At', submitted]
+      ]
+    }
+  };
+
+  const tpl = templates[record.type] || templates.contact;
+  const subject = `[Force Racing · ${tpl.badge}] ${record.reference} — ${record.name || 'Submission'}`;
+  const plain = `${subject}\n${tpl.title}\n\n` + tpl.rows.map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\n${tpl.sectionLabel}:\n${record.message || 'N/A'}\n\n${tpl.footerNote}`;
+  const trs = tpl.rows.map(([k, v], idx) => `<tr><td style="padding:9px 12px;border-bottom:1px solid #24293d;color:#94a3b8;font-size:12px;text-transform:uppercase;letter-spacing:.06em;width:36%">${escHtml(k)}</td><td style="padding:9px 12px;border-bottom:1px solid #24293d;color:${idx === 0 ? '#00f0ff' : '#ffffff'};font-size:14px;font-weight:700;font-family:${idx === 0 ? 'monospace' : 'Arial,sans-serif'}">${escHtml(v)}</td></tr>`).join('');
+
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#090b10;font-family:Arial,Helvetica,sans-serif;color:#ffffff">` +
+    `<div style="max-width:640px;margin:0 auto;background-color:#111524;background-image:linear-gradient(rgba(17,21,36,0.92),rgba(17,21,36,0.95)),url('${logoUrl}');background-size:260px;background-position:center;background-repeat:no-repeat;border:1px solid #24293d;border-top:3px solid #ff1801;border-radius:8px;overflow:hidden">` +
+    `<div style="padding:20px 24px;background:rgba(13,16,28,0.92);border-bottom:1px solid #24293d;display:flex;align-items:center;gap:14px">` +
+    `<img src="${logoUrl}" alt="Force Racing" width="44" height="44" style="display:block;border-radius:6px;border:1px solid rgba(255,255,255,0.16)">` +
+    `<div><div style="font-size:11px;letter-spacing:2px;color:#00f0ff;text-transform:uppercase;font-weight:700">Force Racing · ${escHtml(tpl.badge)}</div>` +
+    `<h2 style="margin:4px 0 0;font-size:20px;color:#ffffff">${escHtml(tpl.title)}</h2>` +
+    `<div style="font-size:12px;color:#94a3b8;margin-top:2px">${escHtml(tpl.subtitle)}</div></div></div>` +
+    `<div style="padding:22px 24px"><table style="width:100%;border-collapse:collapse">${trs}</table>` +
+    `<div style="margin-top:18px;padding:14px 16px;background:rgba(9,11,16,0.86);border-left:3px solid #ff1801;border-radius:4px">` +
+    `<div style="font-size:11px;letter-spacing:1px;color:#94a3b8;text-transform:uppercase;margin-bottom:6px">${escHtml(tpl.sectionLabel)}</div>` +
+    `<div style="font-size:14px;line-height:1.55;color:#e2e8f0;white-space:pre-wrap">${escHtml(record.message || 'N/A')}</div></div>` +
+    `<p style="margin:18px 0 0;font-size:12px;color:#94a3b8">${escHtml(tpl.footerNote)}</p></div>` +
+    `<div style="padding:14px 24px;background:#090b10;border-top:1px solid #24293d;font-size:11px;color:#64748b;text-align:center">Force Racing India · Central Workshop, KITS Warangal · Dream. Build. Race.</div>` +
+    `</div></body></html>`;
   return { subject, plain, html };
 }
 
