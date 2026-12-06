@@ -57,11 +57,48 @@
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/`([^`]+)`/g, '<code>$1</code>');
   }
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const out = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) out[i] = rawData.charCodeAt(i);
+    return out;
+  }
+
+  async function ensurePushSubscribed() {
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const { publicKey } = await api('/api/bot/push/vapid-key');
+        if (!publicKey) return;
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey)
+        });
+      }
+      await api('/api/bot/push/subscribe', {
+        method: 'POST',
+        body: JSON.stringify(sub.toJSON ? sub.toJSON() : sub)
+      });
+    } catch {}
+  }
+
   function notifyNew(msgs) {
     if (!msgs.length) return;
     const last = msgs[msgs.length - 1];
-    if (st.lastMsgId && last.id !== st.lastMsgId && last.sender === 'bot' && Notification?.permission === 'granted') {
-      new Notification('Force Racing Bot', { body: last.text.replace(/[*`]/g, '').slice(0, 120), icon: LOGO });
+    if (st.lastMsgId && last.id !== st.lastMsgId && last.sender === 'bot' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      const opts = { body: last.text.replace(/[*`]/g, '').slice(0, 120), icon: LOGO, badge: LOGO, tag: 'fr-bot-alert', renotify: true, data: { url: '/bot' } };
+      (async () => {
+        try {
+          const reg = await navigator.serviceWorker?.ready;
+          if (reg?.showNotification) return await reg.showNotification('Force Racing Bot', opts);
+        } catch {}
+        try { new Notification('Force Racing Bot', { body: opts.body, icon: LOGO }); } catch {}
+      })();
     }
     st.lastMsgId = last.id;
   }
@@ -83,6 +120,7 @@
     try {
       st.user = (await api('/api/bot/auth/me')).user;
       await loadChat();
+      ensurePushSubscribed();
     } catch {
       st.access = ''; st.refresh = '';
       localStorage.removeItem('fr_bot_access'); localStorage.removeItem('fr_bot_refresh');
@@ -124,6 +162,7 @@
           st.access = d.access_token; st.refresh = d.refresh_token; st.user = d.user; st.err = '';
           localStorage.setItem('fr_bot_access', st.access); localStorage.setItem('fr_bot_refresh', st.refresh);
           await loadChat();
+          ensurePushSubscribed();
         } catch (err) { st.err = err.message; render(); }
       };
       return;
@@ -278,6 +317,7 @@
     const nb = document.getElementById('notif-btn');
     if (nb) nb.onclick = async () => {
       if ('Notification' in window) await Notification.requestPermission();
+      await ensurePushSubscribed();
       alert('Notifications: ' + (Notification?.permission || 'unsupported'));
     };
     const tb = document.getElementById('theme-btn');

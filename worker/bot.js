@@ -93,7 +93,7 @@ function formatBotSubmission(sub, statusLabel = 'New') {
   const inline = [];
   const waUrl = buildWhatsAppLeadLink(sub);
   const waRow = [];
-  if (waUrl) waRow.push({ text: isRec ? 'Send WhatsApp Welcome' : 'Chat on WhatsApp', url: waUrl });
+  if (waUrl) waRow.push({ text: isRec ? 'Send WhatsApp invitation' : 'Chat on WhatsApp', url: waUrl });
   waRow.push({ text: 'Force Racing Community', url: WHATSAPP_COMMUNITY_URL });
   inline.push(waRow);
   inline.push([
@@ -101,6 +101,89 @@ function formatBotSubmission(sub, statusLabel = 'New') {
     { text: statusLabel === 'Resolved' ? '✓ Resolved' : 'Mark Resolved', callback_data: `sub_status:${sub.id}:resolved` }
   ]);
   return { text: lines.join('\n'), inline };
+}
+
+function b64url(bytes) {
+  let s = '';
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlDecode(str) {
+  const pad = '='.repeat((4 - (str.length % 4)) % 4);
+  const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function ensurePushSchema(env) {
+  await stmt(env, 'CREATE TABLE IF NOT EXISTS bot_push_subscriptions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT, auth TEXT, created_at INTEGER NOT NULL)').run();
+  await stmt(env, 'CREATE TABLE IF NOT EXISTS bot_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)').run();
+}
+
+async function getOrCreateVapidKeys(env) {
+  await ensurePushSchema(env);
+  const row = await stmt(env, "SELECT value FROM bot_settings WHERE key='bot_vapid_keys'").first();
+  if (row?.value) {
+    try {
+      const parsed = JSON.parse(row.value);
+      if (parsed?.publicKey && parsed?.privateJwk) return parsed;
+    } catch {}
+  }
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const publicJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+  const privateJwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  const x = b64urlDecode(publicJwk.x);
+  const y = b64urlDecode(publicJwk.y);
+  const rawPub = new Uint8Array(65);
+  rawPub[0] = 0x04;
+  rawPub.set(x, 1);
+  rawPub.set(y, 33);
+  const keys = { publicKey: b64url(rawPub), publicJwk, privateJwk };
+  await stmt(env, 'INSERT INTO bot_settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',
+    'bot_vapid_keys', JSON.stringify(keys), now()).run();
+  return keys;
+}
+
+async function signVapidJwt(vapidKeys, endpoint) {
+  const aud = new URL(endpoint).origin;
+  const hdr = b64url(new TextEncoder().encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const body = b64url(new TextEncoder().encode(JSON.stringify({ aud, exp: now() + 43200, sub: 'mailto:team.force.racing.kitsw@gmail.com' })));
+  const signingInput = `${hdr}.${body}`;
+  const key = await crypto.subtle.importKey('jwk', vapidKeys.privateJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(signingInput));
+  return `${signingInput}.${b64url(sig)}`;
+}
+
+async function sendWebPushAlerts(env, adminIds) {
+  try {
+    if (!adminIds.length) return;
+    const doFetch = env.__fetch || globalThis.fetch;
+    if (typeof doFetch !== 'function') return;
+    const placeholders = adminIds.map(() => '?').join(',');
+    const subs = await rows(env, `SELECT id, endpoint FROM bot_push_subscriptions WHERE user_id IN (${placeholders})`, ...adminIds);
+    if (!subs || !subs.length) return;
+    const vapid = await getOrCreateVapidKeys(env);
+    await Promise.allSettled(subs.map(async (sub) => {
+      try {
+        const jwt = await signVapidJwt(vapid, sub.endpoint);
+        const res = await doFetch(sub.endpoint, {
+          method: 'POST',
+          headers: {
+            TTL: '86400',
+            Authorization: `vapid t=${jwt}, k=${vapid.publicKey}`,
+            'Crypto-Key': `p256ecdsa=${vapid.publicKey}`,
+            'Content-Length': '0'
+          }
+        });
+        if (res && (res.status === 404 || res.status === 410)) {
+          await stmt(env, 'DELETE FROM bot_push_subscriptions WHERE id=?', sub.id).run();
+        }
+      } catch {}
+    }));
+  } catch {}
 }
 
 export async function dispatchToOwnBot(env, record) {
@@ -115,6 +198,7 @@ export async function dispatchToOwnBot(env, record) {
         crypto.randomUUID(), th.id, 'bot', text, JSON.stringify(inline), JSON.stringify(REPLY_KB), t).run();
       await stmt(env, 'UPDATE bot_threads SET updated_at=? WHERE id=?', t, th.id).run();
     }
+    await sendWebPushAlerts(env, admins.map(a => a.id));
   } catch (err) {
     console.error('OwnBot dispatch failed:', err && err.message ? err.message : err);
   }
@@ -267,8 +351,66 @@ export async function botApi(request, env) {
     return json(await issueTokens(env, user));
   }
 
+  if (path === '/api/bot/push/vapid-key' && m === 'GET') {
+    const keys = await getOrCreateVapidKeys(env);
+    return json({ publicKey: keys.publicKey });
+  }
+
+  if (path === '/api/bot/push/latest' && m === 'GET') {
+    let pushUser = null;
+    const authHdr = request.headers.get('Authorization') || '';
+    if (authHdr.startsWith('Bearer ')) {
+      pushUser = await authUser(request, env);
+    } else {
+      const cookieHdr = request.headers.get('Cookie') || '';
+      const match = cookieHdr.match(/(?:^|;\s*)fr_bot_sw=([^;]+)/);
+      const swToken = match ? decodeURIComponent(match[1]) : '';
+      const payload = await verifyJwt(env, swToken, 'push_sw');
+      const u = await stmt(env, 'SELECT * FROM bot_users WHERE id=?', payload.sub).first();
+      if (!u || u.token_version !== payload.tv) throw new HttpError(401, 'Session revoked.');
+      pushUser = u;
+    }
+    const th = await ensureDefaultThread(env, pushUser.id);
+    const latest = await stmt(env, "SELECT text FROM bot_messages WHERE thread_id=? AND sender='bot' ORDER BY created_at DESC LIMIT 1", th.id).first();
+    const rawText = latest?.text || '';
+    const refMatch = rawText.match(/\*\*([A-Z0-9-]+)\*\*/);
+    const summary = rawText.replace(/[*`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 180) || 'New submission received';
+    return json({ title: 'Force Racing Bot', body: summary, reference: refMatch ? refMatch[1] : '' });
+  }
+
   // Authenticated routes
   const user = await authUser(request, env);
+
+  if (path === '/api/bot/push/subscribe' && m === 'POST') {
+    await ensurePushSchema(env);
+    const d = parseJSON(await readBody(request, 8192));
+    const endpoint = string(d.endpoint, 'Endpoint', 2048, true);
+    let parsedUrl;
+    try { parsedUrl = new URL(endpoint); } catch { throw new HttpError(400, 'Invalid push endpoint.'); }
+    if (parsedUrl.protocol !== 'https:') throw new HttpError(400, 'Push endpoint must use HTTPS.');
+    const p256dh = string(d.keys?.p256dh ?? d.p256dh ?? '', 'p256dh', 512, false);
+    const auth = string(d.keys?.auth ?? d.auth ?? '', 'auth', 512, false);
+    await stmt(env,
+      'INSERT INTO bot_push_subscriptions(id,user_id,endpoint,p256dh,auth,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth,created_at=excluded.created_at',
+      crypto.randomUUID(), user.id, endpoint, p256dh, auth, now()
+    ).run();
+    const swToken = await signJwt(env, { sub: user.id, tv: user.token_version, type: 'push_sw' }, 2592000);
+    return json({ ok: true }, 200, {
+      'Set-Cookie': `fr_bot_sw=${swToken}; Path=/api/bot/push; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`
+    });
+  }
+
+  if (path === '/api/bot/push/unsubscribe' && m === 'POST') {
+    await ensurePushSchema(env);
+    const d = parseJSON(await readBody(request, 4096));
+    const endpoint = string(d.endpoint || '', 'Endpoint', 2048, false);
+    if (endpoint) {
+      await stmt(env, 'DELETE FROM bot_push_subscriptions WHERE user_id=? AND endpoint=?', user.id, endpoint).run();
+    } else {
+      await stmt(env, 'DELETE FROM bot_push_subscriptions WHERE user_id=?', user.id).run();
+    }
+    return json({ ok: true });
+  }
 
   if (path === '/api/bot/auth/me' && m === 'GET') return json({ user: publicUser(user) });
 

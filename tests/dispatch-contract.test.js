@@ -23,11 +23,30 @@ test('buildSubmissionEmail generates logo-watermarked per-type emails with Whats
     phone: '9876543210',
     message: 'ANSYS CFD and CFRP layup experience.'
   });
-  assert.match(rec.subject, /RECRUITMENT DOSSIER/);
-  assert.match(rec.subject, /FR-ME-2Y-AER-4K9A/);
+  assert.equal(rec.subject, 'Force Racing — New Recruitment');
+  assert.doesNotMatch(rec.subject, /RECRUITMENT DOSSIER/);
+  assert.doesNotMatch(rec.subject, /FR-ME-2Y-AER-4K9A/);
+  assert.match(rec.html, /Official Team ID/);
+  assert.match(rec.html, /FR-ME-2Y-AER-4K9A/);
   assert.match(rec.html, /force-racing-logo-white-1x1\.png/);
   assert.match(rec.html, /https:\/\/wa\.me\/919876543210\?text=/);
+  assert.match(rec.html, /Send WhatsApp invitation/);
+  assert.match(rec.html, /Join WhatsApp community/);
   assert.match(rec.html, /LMIlZGkAP4D9Oz36WfA4bn/);
+
+  const appRec = buildSubmissionEmail({
+    type: 'recruitment',
+    reference: 'FR-ME-2Y-AER-4K9A',
+    name: 'Ananya Sharma',
+    organization: 'B2XME000 · ME 2nd Yr',
+    tier: 'Chassis & Aerodynamics',
+    email: 'ananya@example.com',
+    phone: '9876543210',
+    message: 'ANSYS CFD and CFRP layup experience.'
+  }, { forApplicant: true });
+  assert.equal(appRec.subject, 'Force Racing — New Recruitment');
+  assert.match(appRec.html, /Join WhatsApp community/);
+  assert.doesNotMatch(appRec.html, /Send WhatsApp invitation/);
 
   const spn = buildSubmissionEmail({
     type: 'sponsor',
@@ -39,8 +58,8 @@ test('buildSubmissionEmail generates logo-watermarked per-type emails with Whats
     phone: '9123456789',
     message: 'Interested in Gold tier.'
   });
-  assert.match(spn.subject, /PARTNERSHIP DESK/);
-  assert.doesNotMatch(spn.html, /Send WhatsApp Welcome/);
+  assert.equal(spn.subject, 'Force Racing — Sponsorship & Collaboration Proposal');
+  assert.doesNotMatch(spn.html, /Send WhatsApp invitation/);
 });
 
 test('Telegram notificationText & deliverDue attach WhatsApp inline buttons for recruitment', async () => {
@@ -142,7 +161,7 @@ test('submit() dispatches sync email for new submission and skips email on idemp
   assert.equal(fetchCalls[0].body.sendEmail, true);
   assert.equal(fetchCalls[0].body.recipientEmail, 'team@example.com');
   assert.equal(fetchCalls[1].body.recipientEmail, 'ananya@example.com');
-  assert.match(fetchCalls[0].body.subject, /RECRUITMENT DOSSIER/);
+  assert.equal(fetchCalls[0].body.subject, 'Force Racing — New Recruitment');
 
   // Idempotent retry with matching payload_hash: skips duplicate email
   savedRow.payload_hash = (await import('../worker/core.js').then(m => m.sha(JSON.stringify({
