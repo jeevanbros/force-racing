@@ -76,17 +76,19 @@ async function ensureDefaultThread(env, userId) {
   return th;
 }
 
-function formatBotSubmission(sub) {
+function formatBotSubmission(sub, statusLabel = 'New') {
   const isRec = isRecruitmentSubmission(sub);
+  const typeLabel = isRec ? 'Recruitment' : sub.type === 'sponsor' ? 'Sponsorship' : sub.type === 'donate' ? 'Contribution' : sub.type === 'registration' ? 'Registration' : 'Inquiry';
   const lines = [
-    `**Force Racing · ${sub.reference || 'N/A'}**`,
-    `Type: \`${isRec ? 'recruitment' : (sub.type || 'contact')}\``,
-    sub.name ? `Name: **${sub.name}**` : '',
-    sub.organization ? `Org / Batch: ${sub.organization}` : '',
-    sub.tier ? `${isRec ? 'Subsystem' : 'Tier'}: ${sub.tier}` : '',
-    sub.email ? `Email: ${sub.email}` : '',
-    sub.phone ? `Phone: ${sub.phone}` : '',
-    sub.message ? `\n> ${sub.message}` : ''
+    `**${sub.reference || 'N/A'}** · ${typeLabel}`,
+    `• **Type:** ${typeLabel}`,
+    `• **Name:** ${sub.name || 'N/A'}`,
+    `• **Organization / Batch:** ${sub.organization || 'N/A'}`,
+    `• **${isRec ? 'Subsystem' : 'Tier'}:** ${sub.tier || 'N/A'}`,
+    `• **Phone:** ${sub.phone || 'N/A'}`,
+    `• **Email:** ${sub.email || 'N/A'}`,
+    `• **Status:** ${statusLabel}`,
+    sub.message ? `\n**Details / Skills:**\n${sub.message}` : ''
   ].filter(Boolean);
   const inline = [];
   const waUrl = buildWhatsAppLeadLink(sub);
@@ -95,8 +97,8 @@ function formatBotSubmission(sub) {
   waRow.push({ text: 'Force Racing Community', url: WHATSAPP_COMMUNITY_URL });
   inline.push(waRow);
   inline.push([
-    { text: 'Mark In Progress', callback_data: `sub_status:${sub.id}:in_progress` },
-    { text: 'Mark Resolved', callback_data: `sub_status:${sub.id}:resolved` }
+    { text: statusLabel === 'In Progress' ? '✓ In Progress' : 'Mark In Progress', callback_data: `sub_status:${sub.id}:in_progress` },
+    { text: statusLabel === 'Resolved' ? '✓ Resolved' : 'Mark Resolved', callback_data: `sub_status:${sub.id}:resolved` }
   ]);
   return { text: lines.join('\n'), inline };
 }
@@ -386,7 +388,15 @@ export async function botApi(request, env) {
       const [, subId, nextStatus] = cb.split(':');
       if (subId && ['in_progress', 'resolved'].includes(nextStatus)) {
         await stmt(env, 'UPDATE submissions SET status=?,updated_at=? WHERE id=?', nextStatus, now(), subId).run();
-        return json({ ok: true, notice: `Marked submission as ${nextStatus}` });
+        const sub = await stmt(env, 'SELECT * FROM submissions WHERE id=?', subId).first();
+        if (sub && msgId) {
+          let tier = '';
+          try { tier = JSON.parse(sub.answers_json || '{}').tier || ''; } catch {}
+          const label = nextStatus === 'in_progress' ? 'In Progress' : 'Resolved';
+          const formatted = formatBotSubmission({ ...sub, tier }, label);
+          await stmt(env, 'UPDATE bot_messages SET text=?,inline_keyboard=? WHERE id=?', formatted.text, JSON.stringify(formatted.inline), msgId).run();
+        }
+        return json({ ok: true, status: nextStatus });
       }
     }
     throw new HttpError(400, 'Unknown callback.');

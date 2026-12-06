@@ -3,11 +3,14 @@
   const app = document.getElementById('app');
   const LOGO = '/force-racing-logo-white-1x1.png';
   const CMDS = ['/start', '/status', '/settings', '/submissions', '/whatsapp', '/email', '/help', '/clear'];
+  const WALLPAPERS = ['default', 'carbon', 'racing', 'midnight'];
+  const savedBg = localStorage.getItem('fr_bot_bg') || 'default';
+  document.documentElement.setAttribute('data-wallpaper', savedBg);
   let st = {
     access: localStorage.getItem('fr_bot_access') || '',
     refresh: localStorage.getItem('fr_bot_refresh') || '',
     user: null, threads: [], thread: null, messages: [],
-    mode: 'login', err: '', modal: null, sideMobile: false, lastMsgId: '', filter: '', showKb: true
+    mode: 'login', err: '', modal: null, sideMobile: false, lastMsgId: '', filter: '', bg: savedBg
   };
 
   async function api(path, opts = {}) {
@@ -148,19 +151,7 @@
         </div>
       </aside>
       <section class="main ${st.sideMobile ? 'hide-m' : ''}">
-        <div class="topbar">
-          <div class="top-peer">
-            <button class="btn" id="back-m" style="padding:6px 10px">Chats</button>
-            <img src="${LOGO}" alt="Force Racing">
-            <div>
-              <strong>${esc(st.thread?.title || 'Force Racing Bot')}</strong>
-              <small>bot · WhatsApp &amp; Email Dispatch</small>
-            </div>
-          </div>
-          <div style="display:flex;gap:6px">
-            <a class="btn" href="https://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn" target="_blank" rel="noopener" style="background:var(--wa);color:#050609;border-color:var(--wa)">WhatsApp</a>
-          </div>
-        </div>
+        <button class="btn mob-menu-btn" id="back-m">Chats</button>
         <div class="msgs" id="msgs">${st.messages.map(m => `
           <div class="msg-row ${m.sender}">
             ${m.sender === 'bot' ? `<img class="msg-av" src="${LOGO}" alt="FR">` : ''}
@@ -189,7 +180,21 @@
     document.getElementById('th-search').oninput = (e) => { st.filter = e.target.value; render(); };
     document.getElementById('theme-btn').onclick = () => {
       const root = document.documentElement;
-      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      const isLight = root.getAttribute('data-theme') === 'light';
+      if (isLight) {
+        root.setAttribute('data-theme', 'dark');
+        st.bg = 'default';
+      } else {
+        const idx = (WALLPAPERS.indexOf(st.bg) + 1) % (WALLPAPERS.length + 1);
+        if (idx === WALLPAPERS.length) {
+          root.setAttribute('data-theme', 'light');
+        } else {
+          root.setAttribute('data-theme', 'dark');
+          st.bg = WALLPAPERS[idx];
+        }
+      }
+      root.setAttribute('data-wallpaper', st.bg);
+      localStorage.setItem('fr_bot_bg', st.bg);
     };
     document.getElementById('notif-btn').onclick = async () => {
       if ('Notification' in window) await Notification.requestPermission();

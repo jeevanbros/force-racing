@@ -42,7 +42,11 @@ button, input { font: inherit; color: inherit; }
 .side-foot { padding: 12px; border-top: 1px solid var(--bd); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .side-foot .btn { width: 100%; justify-content: center; padding: 9px 10px; }
 .side-foot .btn.full { grid-column: 1 / -1; }
-.main { display: flex; flex-direction: column; min-height: 0; min-width: 0; background-image: radial-gradient(rgba(255,255,255,.025) 1px, transparent 0); background-size: 22px 22px; }
+.main { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--bg); background-image: radial-gradient(rgba(255,255,255,.025) 1px, transparent 0); background-size: 22px 22px; }
+[data-wallpaper="carbon"] .main { background-color: #0b0e14; background-image: linear-gradient(45deg, rgba(255,255,255,.02) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.02) 75%), linear-gradient(45deg, rgba(255,255,255,.02) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.02) 75%); background-size: 20px 20px; background-position: 0 0, 10px 10px; }
+[data-wallpaper="racing"] .main { background-color: #0d0a0f; background-image: radial-gradient(circle at 80% 15%, rgba(255,24,1,.14), transparent 45%), radial-gradient(circle at 15% 85%, rgba(0,240,255,.08), transparent 45%); }
+[data-wallpaper="midnight"] .main { background-color: #060913; background-image: radial-gradient(circle at 50% 0%, rgba(82,136,193,.16), transparent 55%); }
+.mob-menu-btn { display: none; padding: 8px 12px; margin: 10px 14px 0; align-self: flex-start; }
 .topbar { padding: 10px 16px; background: var(--s1); border-bottom: 1px solid var(--bd); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .top-peer { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .top-peer img { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--fr); object-fit: cover; }
@@ -77,5 +81,6 @@ button, input { font: inherit; color: inherit; }
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; }
   .side.hide-m, .main.hide-m { display: none; }
+  .mob-menu-btn { display: inline-flex; }
   .msg-row { max-width: 90%; }
 }
