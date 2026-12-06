@@ -214,7 +214,7 @@
             : `A confirmation email has been queued for <strong>${payload.email}</strong>. Your trackside credential is ready below.`;
           status(form, `<strong>🏁 ON-SPOT REGISTRATION CONFIRMED!</strong><br>Your Official Pilot Pass: <span style="font-family:monospace;font-size:1.3rem;color:#00f0ff;font-weight:900;">${ref}</span><br>${emailMsg}<div style="margin-top:12px;"><a class="btn" href="${verifyLink}" style="display:inline-block;background:#00f0ff;color:#000;font-weight:800;padding:10px 18px;border-radius:4px;text-decoration:none;">Open Pass Checker &amp; Trackside Pass &rarr;</a></div>`, 'success', true);
         } else if (form.dataset.form === 'recruitment') {
-          status(form, `<strong>🏁 APPLICATION TRANSMITTED!</strong><br>Your application has been received (<code>FR-REC</code>). Your official Team ID and Central Workshop interview details will be sent to your email shortly.`, 'success', true);
+          status(form, `<strong>Application Received</strong><br>Thank you for applying to Force Racing (<code>FR-REC</code>). Our subsystem leads will review your profile and send your official Team ID and interview schedule via email.`, 'success', true);
         } else {
           status(form, `Your enquiry has been received. Reference: <strong>${ref}</strong>. The Force Racing management team will follow up promptly.`, 'success', true);
         }
