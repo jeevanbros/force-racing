@@ -39,9 +39,9 @@ button, input { font: inherit; color: inherit; }
 .th-meta { flex: 1; min-width: 0; }
 .th-title { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .th-sub { font-size: .78rem; opacity: .75; }
-.side-foot { padding: 12px; border-top: 1px solid var(--bd); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.side-foot .btn { width: 100%; justify-content: center; padding: 9px 10px; }
-.side-foot .btn.full { grid-column: 1 / -1; }
+.side-foot { padding: 10px 12px; border-top: 1px solid var(--bd); display: flex; flex-direction: column; gap: 6px; }
+.side-foot .btn { width: 100%; justify-content: flex-start; padding: 9px 12px; }
+.side-foot .btn.danger { color: #ff4d6d; border-color: rgba(255,77,109,.35); background: rgba(255,77,109,.08); }
 .main { display: flex; flex-direction: column; min-height: 0; min-width: 0; background-color: var(--bg); background-image: radial-gradient(rgba(255,255,255,.04) 1px, transparent 0); background-size: 22px 22px; }
 [data-theme="dark"][data-wallpaper="carbon"] .main { background-color: #0b0f17; background-image: linear-gradient(45deg, rgba(255,255,255,.03) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.03) 75%), linear-gradient(45deg, rgba(255,255,255,.03) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.03) 75%); background-size: 24px 24px; background-position: 0 0, 12px 12px; }
 [data-theme="dark"][data-wallpaper="racing"] .main { background-color: #12090d; background-image: radial-gradient(circle at 82% 18%, rgba(255,24,1,.22), transparent 48%), radial-gradient(circle at 18% 82%, rgba(255,24,1,.12), transparent 45%); }

@@ -143,7 +143,7 @@
             <div style="min-width:0"><strong style="display:block;font-size:.95rem">Force Racing</strong><small style="color:var(--mu)">@${esc(st.user.username)}</small></div>
           </a>
           <a class="btn icon" href="/" title="Back to Website">&#8962;</a>
-          <button class="btn icon" id="new-th" title="New Topic">+</button>
+          <button class="btn icon" id="new-th" title="New Topic (+)">+</button>
         </div>
         <div class="side-search"><input id="th-search" placeholder="Search chats..." value="${esc(st.filter)}"></div>
         <div class="threads">${shownThreads.map(t => `
@@ -162,12 +162,12 @@
           <button class="btn" id="notif-btn">Alerts</button>
           <button class="btn" id="theme-btn">Theme: ${WALLPAPERS[wpIdx].label}</button>
           <button class="btn" id="prof-btn">Account</button>
-          ${st.user.role === 'admin' ? '<button class="btn" id="adm-btn">Admin</button>' : '<button class="btn" id="out-btn">Logout</button>'}
-          ${st.user.role === 'admin' ? '<button class="btn full" id="out-btn">Logout</button>' : ''}
+          ${st.user.role === 'admin' ? '<button class="btn" id="adm-btn">Admin</button>' : ''}
+          <button class="btn danger" id="out-btn">Logout</button>
         </div>
       </aside>
       <section class="main ${st.sideMobile ? 'hide-m' : ''}">
-        <button class="btn mob-menu-btn" id="back-m">Chats</button>
+        <button class="btn icon mob-menu-btn" id="back-m" aria-label="Menu">&#9776;</button>
         <div class="msgs" id="msgs">${st.messages.map(m => `
           <div class="msg-row ${m.sender}">
             ${m.sender === 'bot' ? `<img class="msg-av" src="${LOGO}" alt="FR">` : ''}
