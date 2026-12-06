@@ -1,6 +1,7 @@
 import { HttpError, now, sha, hmac, equal, stmt, random, string, email, readBody, parseJSON, sameOrigin, rate, local, secretReady, background, json } from './core.js';
 import { settings, readiness, campaignState } from './settings.js';
 import { deliverDue } from './telegram.js';
+import { WHATSAPP_COMMUNITY_URL, buildWhatsAppLeadLink } from './whatsapp.js';
 
 export function validateSubmission(data) {
   if (!['contact', 'sponsor', 'donate', 'registration', 'recruitment'].includes(data.type)) throw new HttpError(400, 'Choose a valid submission type.');
@@ -111,17 +112,9 @@ export async function store(env, record, payloadHash) {
   return { ...record, ...saved };
 }
 
-function buildWhatsAppLeadLink(record) {
-  const digits = String(record.phone || '').replace(/\D/g, '');
-  if (!digits) return '';
-  const num = digits.length === 10 ? `91${digits}` : digits;
-  const text = `Hi ${record.name || ''},\n\nWelcome to *Force Racing (KITS Warangal)*!\nYour application has been received.\n\n• *Official Team ID:* ${record.reference}\n• *Subsystem:* ${record.tier || 'General'}\n• *Next Step:* Central Workshop Technical Interview\n\nJoin the *Force Racing Community* for live updates:\nhttps://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn`;
-  return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
-}
-
-function buildSubmissionEmail(record) {
+export function buildSubmissionEmail(record) {
   const logoUrl = 'https://force-racing.force-racing.workers.dev/force-racing-logo-white-1x1.png';
-  const waCommunity = 'https://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn';
+  const waCommunity = WHATSAPP_COMMUNITY_URL;
   const waLeadUrl = record.type === 'recruitment' ? buildWhatsAppLeadLink(record) : '';
   const submitted = record.submitted_at || new Date().toISOString();
   const templates = {

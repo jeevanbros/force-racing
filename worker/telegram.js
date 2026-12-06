@@ -1,6 +1,7 @@
 import { HttpError, now, stmt, rows, equal, secretReady, readBody, parseJSON, background, json } from './core.js';
 import { settings, saveSettings } from './settings.js';
 import { approveCheckerAccount, rejectCheckerAccount, escapeHtml } from './checker-auth.js';
+import { WHATSAPP_COMMUNITY_URL, isRecruitmentSubmission, buildWhatsAppLeadLink } from './whatsapp.js';
 
 export async function send(env, chatId, text, options = {}) {
   if (env.LOCAL_DEV === 'true' && env.TELEGRAM_MOCK === 'true') {
@@ -115,9 +116,10 @@ export function buildSettingsCard(config) {
 }
 export function notificationText(submission) {
   if (!submission) return '';
+  const isRecruit = isRecruitmentSubmission(submission);
   const lines = [
     `Force Racing • ${submission.reference || 'N/A'}`,
-    `Type: ${submission.type || 'N/A'}`,
+    `Type: ${isRecruit ? 'recruitment' : (submission.type || 'N/A')}`,
     `Source: ${submission.source || 'website'}`,
     `Submitted: ${submission.submitted_at || new Date().toISOString()}`
   ];
@@ -135,7 +137,7 @@ export function notificationText(submission) {
           }
         }
       } else if (parsed && typeof parsed === 'object') {
-        if (parsed.tier) lines.push(`Tier / Event: ${parsed.tier}`);
+        if (parsed.tier) lines.push(`${isRecruit ? 'Subsystem' : 'Tier / Event'}: ${parsed.tier}`);
         if (parsed.screenshotBase64 || parsed.screenshotUrl) lines.push('Payment Screenshot: Attached');
         for (const [key, val] of Object.entries(parsed)) {
           if (key !== 'screenshotBase64' && key !== 'screenshotUrl' && key !== 'tier' && typeof val !== 'object' && val) {
@@ -145,7 +147,9 @@ export function notificationText(submission) {
       }
     } catch {}
   }
-  lines.push('Request received only. Payment/participation requires team confirmation.');
+  lines.push(isRecruit
+    ? 'Action: Review candidate and send WhatsApp welcome below.'
+    : 'Request received only. Payment/participation requires team confirmation.');
   return lines.join('\n');
 }
 export function chunks(text) {
@@ -176,11 +180,16 @@ export async function deliverDue(env, submissionId = null) {
         continue;
       }
       const parts = chunks(notificationText(submission));
+      const waUrl = isRecruitmentSubmission(submission) ? buildWhatsAppLeadLink(submission) : '';
+      const replyMarkup = waUrl
+        ? { inline_keyboard: [[{ text: 'Send WhatsApp Welcome', url: waUrl }, { text: 'Force Racing Community', url: WHATSAPP_COMMUNITY_URL }]] }
+        : null;
       let failed = false;
       for (let index = job.next_part; index < parts.length; index++) {
         const recipient = await stmt(env, "SELECT chat_id FROM recipients WHERE chat_id=? AND status='approved'", job.recipient_id).first();
         if (!recipient) { await stmt(env, "UPDATE notification_jobs SET status='cancelled',lease_until=0 WHERE id=?", job.id).run(); failed = true; break; }
-        const result = await send(env, recipient.chat_id, parts.length > 1 ? `(${index + 1}/${parts.length})\n${parts[index]}` : parts[index]);
+        const opts = replyMarkup && index === parts.length - 1 ? { reply_markup: replyMarkup } : {};
+        const result = await send(env, recipient.chat_id, parts.length > 1 ? `(${index + 1}/${parts.length})\n${parts[index]}` : parts[index], opts);
         if (!result.ok) {
           const permanent = [400, 403].includes(Number(result.error_code));
           const retryAfter = Number(result.parameters?.retry_after);
