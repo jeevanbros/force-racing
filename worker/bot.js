@@ -92,10 +92,7 @@ function formatBotSubmission(sub, statusLabel = 'New') {
   ].filter(Boolean);
   const inline = [];
   const waUrl = buildWhatsAppLeadLink(sub);
-  const waRow = [];
-  if (waUrl) waRow.push({ text: isRec ? 'Send WhatsApp invitation' : 'Chat on WhatsApp', url: waUrl });
-  waRow.push({ text: 'Force Racing Community', url: WHATSAPP_COMMUNITY_URL });
-  inline.push(waRow);
+  if (waUrl) inline.push([{ text: isRec ? 'Send WhatsApp Welcome' : 'Chat on WhatsApp', url: waUrl }]);
   inline.push([
     { text: statusLabel === 'In Progress' ? '✓ In Progress' : 'Mark In Progress', callback_data: `sub_status:${sub.id}:in_progress` },
     { text: statusLabel === 'Resolved' ? '✓ Resolved' : 'Mark Resolved', callback_data: `sub_status:${sub.id}:resolved` }

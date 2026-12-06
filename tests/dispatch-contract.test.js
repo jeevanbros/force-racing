@@ -154,8 +154,9 @@ test('submit() dispatches sync email for new submission and skips email on idemp
     idempotencyKey: 'key_1234567890abcdef'
   };
 
-  // First submission: sends email synchronously to both team and applicant
+  // First submission: dispatches email & bot notification in parallel (awaited via ctx.waitUntil)
   const res1 = await submit(req('https://force-racing.force-racing.workers.dev/api/submissions', { 'Content-Type': 'application/json' }, JSON.stringify(payload)), env, ctx);
+  await Promise.all(pending);
   assert.equal(res1.status, 201);
   assert.equal(fetchCalls.length, 2);
   assert.equal(fetchCalls[0].body.sendEmail, true);

@@ -295,20 +295,28 @@ export async function forwardToGoogleSheets(env, record) {
 
 async function receipt(record, ctx, env, isNew = true) {
   if (isNew) {
-    await Promise.allSettled([dispatchToOwnBot(env, record), forwardToGoogleSheets(env, record)]);
+    const work = Promise.allSettled([dispatchToOwnBot(env, record), forwardToGoogleSheets(env, record)]);
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(work);
+    else await work;
   }
   return json({ ok: true, reference: record.reference, message: 'Submission confirmed. Reference: ' + record.reference }, 201);
 }
 
 export async function submit(request, env, ctx) {
   sameOrigin(request);
-  await rate(env, request, 'submission', 5, 600);
-  const data = validateSubmission(parseJSON(await readBody(request, 2000000)));
+  const [, rawBody] = await Promise.all([
+    rate(env, request, 'submission', 5, 600),
+    readBody(request, 2000000)
+  ]);
+  const data = validateSubmission(parseJSON(rawBody));
   const { turnstileToken, idempotencyKey, ...fields } = data;
   const hash = await sha(JSON.stringify(fields));
-  const prior = await existing(env, 'website', idempotencyKey, hash);
+  const [prior, config, ready] = await Promise.all([
+    existing(env, 'website', idempotencyKey, hash),
+    settings(env),
+    readiness(env, request)
+  ]);
   if (prior) return await receipt(prior, ctx, env, false);
-  const config = await settings(env), ready = await readiness(env, request);
   if (!config.formsEnabled || !ready.ready) throw new HttpError(503, 'On-site forms are not ready yet. Please use the published contact routes.');
   if (data.type === 'registration' && campaignState(config) !== 'active') throw new HttpError(400, 'Registration for this campaign is closed.');
   await turnstile(env, request, turnstileToken);
