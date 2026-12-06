@@ -39,7 +39,9 @@ button, input { font: inherit; color: inherit; }
 .th-meta { flex: 1; min-width: 0; }
 .th-title { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .th-sub { font-size: .78rem; opacity: .75; }
-.side-foot { padding: 10px 12px; border-top: 1px solid var(--bd); display: flex; flex-wrap: wrap; gap: 6px; }
+.side-foot { padding: 12px; border-top: 1px solid var(--bd); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.side-foot .btn { width: 100%; justify-content: center; padding: 9px 10px; }
+.side-foot .btn.full { grid-column: 1 / -1; }
 .main { display: flex; flex-direction: column; min-height: 0; min-width: 0; background-image: radial-gradient(rgba(255,255,255,.025) 1px, transparent 0); background-size: 22px 22px; }
 .topbar { padding: 10px 16px; background: var(--s1); border-bottom: 1px solid var(--bd); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .top-peer { display: flex; align-items: center; gap: 10px; min-width: 0; }

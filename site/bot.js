@@ -119,7 +119,6 @@
       return;
     }
 
-    const rkb = st.messages.slice().reverse().find(m => m.reply_keyboard)?.reply_keyboard || [];
     const shownThreads = st.threads.filter(t => t.title.toLowerCase().includes(st.filter.toLowerCase()));
     app.innerHTML = `<div class="shell">
       <aside class="side ${st.sideMobile ? '' : 'hide-m'}">
@@ -144,8 +143,8 @@
           <button class="btn" id="notif-btn">Alerts</button>
           <button class="btn" id="theme-btn">Theme</button>
           <button class="btn" id="prof-btn">Account</button>
-          ${st.user.role === 'admin' ? '<button class="btn" id="adm-btn">Admin</button>' : ''}
-          <button class="btn" id="out-btn">Logout</button>
+          ${st.user.role === 'admin' ? '<button class="btn" id="adm-btn">Admin</button>' : '<button class="btn" id="out-btn">Logout</button>'}
+          ${st.user.role === 'admin' ? '<button class="btn full" id="out-btn">Logout</button>' : ''}
         </div>
       </aside>
       <section class="main ${st.sideMobile ? 'hide-m' : ''}">
@@ -159,7 +158,6 @@
             </div>
           </div>
           <div style="display:flex;gap:6px">
-            <button class="btn" id="kb-btn" title="Toggle Bot Keyboard">Menu</button>
             <a class="btn" href="https://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn" target="_blank" rel="noopener" style="background:var(--wa);color:#050609;border-color:var(--wa)">WhatsApp</a>
           </div>
         </div>
@@ -175,7 +173,6 @@
             </div>
           </div>`).join('')}
         </div>
-        ${st.showKb && rkb.length ? `<div class="rkb">${rkb.flat().map(c => `<button type="button" data-cmd="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
         <form class="comp" id="comp-f">
           <div class="slash" id="slash" hidden></div>
           <button class="btn icon" type="button" id="slash-btn" title="Commands">/</button>
@@ -189,7 +186,6 @@
     if (box) box.scrollTop = box.scrollHeight;
 
     document.getElementById('back-m').onclick = () => { st.sideMobile = !st.sideMobile; render(); };
-    document.getElementById('kb-btn').onclick = () => { st.showKb = !st.showKb; render(); };
     document.getElementById('th-search').oninput = (e) => { st.filter = e.target.value; render(); };
     document.getElementById('theme-btn').onclick = () => {
       const root = document.documentElement;
@@ -244,17 +240,11 @@
   function renderModal() {
     if (!st.modal) return '';
     if (st.modal === 'profile') {
-      return `<div class="modal-bg"><div class="modal"><h3>Account Settings</h3>
-        <form id="prof-f">
-          <div class="field"><input name="display_name" value="${esc(st.user.display_name)}" required></div>
-          <div class="field"><input name="avatar_color" type="color" value="${esc(st.user.avatar_color)}"></div>
-          <button class="btn pri" type="submit">Save Profile</button>
-        </form>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
-          <button class="btn" id="exp-btn">Export JSON</button>
-          <button class="btn" id="outall-btn">Logout All Devices</button>
-          <button class="btn" id="del-btn" style="color:#ff4d6d">Delete Account</button>
-          <button class="btn" id="cls-m">Close</button>
+      return `<div class="modal-bg"><div class="modal"><h3 style="margin-top:0">Account Settings</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+          <button class="btn" id="outall-btn" style="width:100%;padding:11px">Log out of all devices</button>
+          <button class="btn" id="del-btn" style="width:100%;padding:11px;color:#ff4d6d;border-color:rgba(255,77,109,.35)">Delete account</button>
+          <button class="btn" id="cls-m" style="width:100%;padding:10px">Close</button>
         </div></div></div>`;
     }
     if (st.modal === 'admin') {
