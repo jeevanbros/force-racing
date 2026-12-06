@@ -4,7 +4,7 @@ import { WHATSAPP_COMMUNITY_URL, isRecruitmentSubmission, buildWhatsAppLeadLink 
 
 const REPLY_KB = [
   ['/status', '/settings', '/submissions'],
-  ['/email', '/help', '/clear']
+  ['/whatsapp', '/email', '/help']
 ];
 
 async function hashPass(password, saltHex) {
@@ -89,13 +89,11 @@ function formatBotSubmission(sub) {
     sub.message ? `\n> ${sub.message}` : ''
   ].filter(Boolean);
   const inline = [];
-  if (isRec) {
-    const waUrl = buildWhatsAppLeadLink(sub);
-    const row = [];
-    if (waUrl) row.push({ text: 'Send WhatsApp Welcome', url: waUrl });
-    row.push({ text: 'Force Racing Community', url: WHATSAPP_COMMUNITY_URL });
-    inline.push(row);
-  }
+  const waUrl = buildWhatsAppLeadLink(sub);
+  const waRow = [];
+  if (waUrl) waRow.push({ text: isRec ? 'Send WhatsApp Welcome' : 'Chat on WhatsApp', url: waUrl });
+  waRow.push({ text: 'Force Racing Community', url: WHATSAPP_COMMUNITY_URL });
+  inline.push(waRow);
   inline.push([
     { text: 'Mark In Progress', callback_data: `sub_status:${sub.id}:in_progress` },
     { text: 'Mark Resolved', callback_data: `sub_status:${sub.id}:resolved` }
@@ -158,8 +156,18 @@ async function processBotTurn(env, user, threadId, userText) {
   if (lower === '/start' || lower === '/help') {
     await stmt(env, 'DELETE FROM bot_user_states WHERE user_id=?', user.id).run();
     return {
-      text: '**Available Commands**\n• `/status` — System & D1 submission summary\n• `/settings` — Toggle Forms, Email & Campaign\n• `/submissions` — View latest 5 submissions\n• `/email <addr>` — Update team dispatch email\n• `/clear` — Clear active state & chat',
+      text: '**Available Commands**\n• `/status` — System & D1 submission summary\n• `/settings` — Toggle Forms, Email & Campaign\n• `/submissions` — View latest 5 submissions\n• `/whatsapp` — Open Force Racing WhatsApp Community\n• `/email <addr>` — Update team dispatch email\n• `/clear` — Clear active state',
       inline: null
+    };
+  }
+
+  if (lower === '/whatsapp') {
+    return {
+      text: '**WhatsApp Integration**\nUse the buttons below to open the **Force Racing Community** or compose a direct WhatsApp message:',
+      inline: [[
+        { text: 'Open Force Racing Community', url: WHATSAPP_COMMUNITY_URL },
+        { text: 'WhatsApp Web', url: 'https://web.whatsapp.com' }
+      ]]
     };
   }
 

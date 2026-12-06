@@ -1,12 +1,13 @@
 (function () {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/bot-sw.js').catch(() => {});
   const app = document.getElementById('app');
-  const CMDS = ['/start', '/status', '/settings', '/submissions', '/email', '/help', '/clear'];
+  const LOGO = '/force-racing-logo-white-1x1.png';
+  const CMDS = ['/start', '/status', '/settings', '/submissions', '/whatsapp', '/email', '/help', '/clear'];
   let st = {
     access: localStorage.getItem('fr_bot_access') || '',
     refresh: localStorage.getItem('fr_bot_refresh') || '',
     user: null, threads: [], thread: null, messages: [],
-    mode: 'login', err: '', modal: null, sideMobile: false, lastMsgId: ''
+    mode: 'login', err: '', modal: null, sideMobile: false, lastMsgId: '', filter: '', showKb: true
   };
 
   async function api(path, opts = {}) {
@@ -44,8 +45,8 @@
   function notifyNew(msgs) {
     if (!msgs.length) return;
     const last = msgs[msgs.length - 1];
-    if (st.lastMsgId && last.id !== st.lastMsgId && last.sender === 'bot' && Notification.permission === 'granted') {
-      new Notification('Force Racing Bot', { body: last.text.replace(/[*`]/g, '').slice(0, 120), icon: '/assets/original/favicon.png' });
+    if (st.lastMsgId && last.id !== st.lastMsgId && last.sender === 'bot' && Notification?.permission === 'granted') {
+      new Notification('Force Racing Bot', { body: last.text.replace(/[*`]/g, '').slice(0, 120), icon: LOGO });
     }
     st.lastMsgId = last.id;
   }
@@ -65,8 +66,7 @@
   async function boot() {
     if (!st.access) return render();
     try {
-      const me = await api('/api/bot/auth/me');
-      st.user = me.user;
+      st.user = (await api('/api/bot/auth/me')).user;
       await loadChat();
     } catch {
       st.access = ''; st.refresh = '';
@@ -75,24 +75,27 @@
     }
   }
 
-  setInterval(() => { if (st.user) loadChat(true).catch(() => {}); }, 5000);
+  setInterval(() => { if (st.user) loadChat(true).catch(() => {}); }, 4000);
 
   function render() {
     if (!st.user) {
       app.innerHTML = `<div class="auth-wrap"><div class="auth-card">
-        <div class="auth-head"><img src="/force-racing-logo-white-1x1.png" alt="FR"><div><strong>Force Racing Bot</strong><div style="font-size:.8rem;color:var(--mu)">Confidential Team Dispatch</div></div></div>
-        <div style="display:flex;gap:8px;margin-bottom:14px">
-          <button class="btn" id="m-login" style="flex:1">Login</button>
-          <button class="btn" id="m-signup" style="flex:1">Sign Up</button>
+        <div class="auth-head">
+          <img src="${LOGO}" alt="Force Racing">
+          <div><strong style="font-size:1.15rem">Force Racing Bot</strong><div style="font-size:.82rem;color:var(--mu)">KITS Warangal · Private Team Dispatch</div></div>
+        </div>
+        <div class="auth-tabs">
+          <button type="button" id="m-login" class="${st.mode === 'login' ? 'act' : ''}">Sign In</button>
+          <button type="button" id="m-signup" class="${st.mode === 'signup' ? 'act' : ''}">Sign Up</button>
         </div>
         <form id="auth-f">
           ${st.mode === 'signup' ? '<div class="field"><input name="display_name" placeholder="Display Name" required></div><div class="field"><input name="username" placeholder="Username (e.g. jeevan)" required></div>' : ''}
-          <div class="field"><input name="email" type="email" placeholder="Email" required></div>
+          <div class="field"><input name="email" type="email" placeholder="Email address" required></div>
           <div class="field"><input name="password" type="password" placeholder="Password" required></div>
           ${st.err ? `<div class="err">${esc(st.err)}</div>` : ''}
           <button class="btn pri" type="submit">${st.mode === 'login' ? 'Sign In' : 'Create Account'}</button>
         </form>
-        <button class="btn" id="guest-btn" style="width:100%;margin-top:10px">Continue as Guest</button>
+        <button class="btn" id="guest-btn" style="width:100%;margin-top:10px">Guest Mode</button>
       </div></div>`;
       document.getElementById('m-login').onclick = () => { st.mode = 'login'; st.err = ''; render(); };
       document.getElementById('m-signup').onclick = () => { st.mode = 'signup'; st.err = ''; render(); };
@@ -106,9 +109,8 @@
       };
       document.getElementById('auth-f').onsubmit = async (e) => {
         e.preventDefault();
-        const fd = Object.fromEntries(new FormData(e.target));
         try {
-          const d = await api('/api/bot/auth/' + st.mode, { method: 'POST', body: JSON.stringify(fd) });
+          const d = await api('/api/bot/auth/' + st.mode, { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
           st.access = d.access_token; st.refresh = d.refresh_token; st.user = d.user; st.err = '';
           localStorage.setItem('fr_bot_access', st.access); localStorage.setItem('fr_bot_refresh', st.refresh);
           await loadChat();
@@ -118,14 +120,27 @@
     }
 
     const rkb = st.messages.slice().reverse().find(m => m.reply_keyboard)?.reply_keyboard || [];
+    const shownThreads = st.threads.filter(t => t.title.toLowerCase().includes(st.filter.toLowerCase()));
     app.innerHTML = `<div class="shell">
       <aside class="side ${st.sideMobile ? '' : 'hide-m'}">
         <div class="side-top">
-          <strong>@${esc(st.user.username)} (${esc(st.user.role)})</strong>
-          <button class="btn" id="new-th" title="New Topic">+</button>
+          <div class="side-brand">
+            <img src="${LOGO}" alt="Force Racing">
+            <div style="min-width:0"><strong style="display:block;font-size:.95rem">Force Racing</strong><small style="color:var(--mu)">@${esc(st.user.username)}</small></div>
+          </div>
+          <button class="btn icon" id="new-th" title="New Topic">+</button>
         </div>
-        <div class="threads">${st.threads.map(t => `<button class="th ${t.id === st.thread?.id ? 'act' : ''}" data-tid="${t.id}"><strong>${esc(t.title)}</strong></button>`).join('')}</div>
-        <div style="padding:12px;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:6px">
+        <div class="side-search"><input id="th-search" placeholder="Search chats..." value="${esc(st.filter)}"></div>
+        <div class="threads">${shownThreads.map(t => `
+          <button class="th ${t.id === st.thread?.id ? 'act' : ''}" data-tid="${t.id}">
+            <img class="th-av" src="${LOGO}" alt="">
+            <div class="th-meta">
+              <div class="th-title">${esc(t.title)}</div>
+              <div class="th-sub">@ForceRacingBot</div>
+            </div>
+          </button>`).join('')}
+        </div>
+        <div class="side-foot">
           <button class="btn" id="notif-btn">Alerts</button>
           <button class="btn" id="theme-btn">Theme</button>
           <button class="btn" id="prof-btn">Account</button>
@@ -135,26 +150,37 @@
       </aside>
       <section class="main ${st.sideMobile ? 'hide-m' : ''}">
         <div class="topbar">
-          <div style="display:flex;align-items:center;gap:10px">
-            <button class="btn" id="back-m">Menu</button>
-            <strong>${esc(st.thread?.title || 'Force Racing Bot')}</strong>
+          <div class="top-peer">
+            <button class="btn" id="back-m" style="padding:6px 10px">Chats</button>
+            <img src="${LOGO}" alt="Force Racing">
+            <div>
+              <strong>${esc(st.thread?.title || 'Force Racing Bot')}</strong>
+              <small>bot · WhatsApp &amp; Email Dispatch</small>
+            </div>
           </div>
-          <span style="font-size:.8rem;color:var(--mu)">Force Racing Native Bot</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn" id="kb-btn" title="Toggle Bot Keyboard">Menu</button>
+            <a class="btn" href="https://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn" target="_blank" rel="noopener" style="background:var(--wa);color:#050609;border-color:var(--wa)">WhatsApp</a>
+          </div>
         </div>
         <div class="msgs" id="msgs">${st.messages.map(m => `
-          <div class="msg ${m.sender}">${md(m.text)}
-            ${m.inline_keyboard ? `<div class="ikb">${m.inline_keyboard.flat().map(b => b.url
-              ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="${b.url.includes('wa.me') || b.url.includes('whatsapp.com') ? 'wa' : ''}">${esc(b.text)}</a>`
-              : `<button type="button" data-cb="${esc(b.callback_data)}" data-mid="${m.id}">${esc(b.text)}</button>`
-            ).join('')}</div>` : ''}
-            <div class="msg-meta">${new Date(m.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${m.sender === 'user' ? '✓✓' : ''}</div>
+          <div class="msg-row ${m.sender}">
+            ${m.sender === 'bot' ? `<img class="msg-av" src="${LOGO}" alt="FR">` : ''}
+            <div class="msg">${md(m.text)}
+              ${m.inline_keyboard ? `<div class="ikb">${m.inline_keyboard.map(row => `<div class="ikb-row">${row.map(b => b.url
+                ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="${b.url.includes('wa.me') || b.url.includes('whatsapp.com') ? 'wa' : ''}">${esc(b.text)}</a>`
+                : `<button type="button" data-cb="${esc(b.callback_data)}" data-mid="${m.id}">${esc(b.text)}</button>`
+              ).join('')}</div>`).join('')}</div>` : ''}
+              <div class="msg-meta">${new Date(m.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${m.sender === 'user' ? '✓✓' : ''}</div>
+            </div>
           </div>`).join('')}
         </div>
-        ${rkb.length ? `<div class="rkb">${rkb.flat().map(c => `<button type="button" data-cmd="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+        ${st.showKb && rkb.length ? `<div class="rkb">${rkb.flat().map(c => `<button type="button" data-cmd="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
         <form class="comp" id="comp-f">
           <div class="slash" id="slash" hidden></div>
-          <input id="msg-in" placeholder="Message or /command..." autocomplete="off">
-          <button class="btn" type="submit">Send</button>
+          <button class="btn icon" type="button" id="slash-btn" title="Commands">/</button>
+          <input id="msg-in" placeholder="Write a message or /command..." autocomplete="off">
+          <button class="btn icon" type="submit" style="background:var(--ac);border-color:var(--ac);color:#fff" title="Send">&#10148;</button>
         </form>
       </section>
     </div>${renderModal()}`;
@@ -163,13 +189,15 @@
     if (box) box.scrollTop = box.scrollHeight;
 
     document.getElementById('back-m').onclick = () => { st.sideMobile = !st.sideMobile; render(); };
+    document.getElementById('kb-btn').onclick = () => { st.showKb = !st.showKb; render(); };
+    document.getElementById('th-search').oninput = (e) => { st.filter = e.target.value; render(); };
     document.getElementById('theme-btn').onclick = () => {
       const root = document.documentElement;
       root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
     };
     document.getElementById('notif-btn').onclick = async () => {
       if ('Notification' in window) await Notification.requestPermission();
-      alert('Notification permission: ' + (Notification?.permission || 'unsupported'));
+      alert('Notifications: ' + (Notification?.permission || 'unsupported'));
     };
     document.getElementById('out-btn').onclick = () => {
       st.access = ''; st.refresh = ''; st.user = null;
@@ -190,13 +218,14 @@
     });
 
     const inp = document.getElementById('msg-in'), slash = document.getElementById('slash');
-    inp.oninput = () => {
-      const v = inp.value.trim();
-      const hits = v.startsWith('/') ? CMDS.filter(c => c.startsWith(v)) : [];
+    const showSlash = (q) => {
+      const hits = CMDS.filter(c => c.startsWith(q));
       slash.hidden = !hits.length;
       slash.innerHTML = hits.map(c => `<button type="button" data-pick="${c}">${c}</button>`).join('');
       slash.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { inp.value = b.dataset.pick + ' '; slash.hidden = true; inp.focus(); });
     };
+    document.getElementById('slash-btn').onclick = () => { slash.hidden ? showSlash('/') : (slash.hidden = true); };
+    inp.oninput = () => { const v = inp.value.trim(); v.startsWith('/') ? showSlash(v) : (slash.hidden = true); };
     document.getElementById('comp-f').onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (v) { inp.value = ''; sendMsg(v); } };
     document.getElementById('prof-btn').onclick = () => { st.modal = 'profile'; render(); };
     const adm = document.getElementById('adm-btn');
@@ -246,8 +275,8 @@
     const pf = document.getElementById('prof-f');
     if (pf) pf.onsubmit = async (e) => {
       e.preventDefault();
-      const d = await api('/api/bot/auth/profile', { method: 'PATCH', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-      st.user = d.user; st.modal = null; render();
+      st.user = (await api('/api/bot/auth/profile', { method: 'PATCH', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) })).user;
+      st.modal = null; render();
     };
     const eb = document.getElementById('exp-btn');
     if (eb) eb.onclick = async () => {

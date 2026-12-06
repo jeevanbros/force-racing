@@ -99,7 +99,9 @@ test('submit() dispatches sync email for new submission and skips email on idemp
     { match: 'INSERT INTO rate_limits', first: { count: 1 } },
     { match: 'SELECT id,reference,payload_hash FROM submissions', first: () => savedRow },
     { match: 'SELECT value FROM settings', first: { value: JSON.stringify({ formsEnabled: true, gmailEnabled: true, contact: { email: 'team@example.com' } }) } },
-    { match: 'SELECT COUNT(*) AS count FROM recipients', first: { count: 1 } },
+    { match: 'SELECT COUNT(*) AS count FROM bot_users', first: { count: 1 } },
+    { match: 'SELECT id FROM bot_users WHERE role', all: [{ id: 'admin-1' }] },
+    { match: 'SELECT * FROM bot_threads WHERE user_id=?', first: { id: 'th-1', title: 'Force Racing Dispatch' } },
     {
       match: 'INSERT INTO submissions',
       run: (args) => {

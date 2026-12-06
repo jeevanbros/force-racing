@@ -64,7 +64,6 @@ export function campaignState(config) {
   return 'active';
 }
 export async function readiness(env, request) {
-  const approved = await stmt(env, "SELECT COUNT(*) AS count FROM recipients WHERE status='approved'").first();
   let botAdmins = 0;
   try {
     const ba = await stmt(env, "SELECT COUNT(*) AS count FROM bot_users WHERE role='admin'").first();
@@ -74,8 +73,7 @@ export async function readiness(env, request) {
   const checks = {
     storage: true,
     sessionSecret: secretReady(env.SESSION_SECRET),
-    telegram: (isLocal && env.TELEGRAM_MOCK === 'true') || /^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(env.TELEGRAM_BOT_TOKEN || '') || botAdmins > 0,
-    approvedRecipients: ((approved?.count || 0) + botAdmins) > 0,
+    botReady: isLocal || botAdmins > 0,
     turnstile: isLocal || !env.TURNSTILE_SECRET_KEY || (Boolean(env.TURNSTILE_SITE_KEY) && Boolean(env.TURNSTILE_SECRET_KEY))
   };
   return { ready: Object.values(checks).every(Boolean), checks, local: isLocal };
