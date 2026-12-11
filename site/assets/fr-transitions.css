@@ -1,0 +1,112 @@
+/* ===== FORCE RACING: page transitions + flow (add to the end of your main CSS) ===== */
+
+:root {
+  --fr-red: #d6001c;
+  --fr-ease: cubic-bezier(.22, .8, .24, 1);
+  --fr-dur: .55s;
+}
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+
+/* ---------- 1. Cross-page transitions (Chrome, Edge, Safari 18.2+) ---------- */
+@view-transition { navigation: auto; }
+
+header, .site-header { view-transition-name: site-header; }   /* header stays still between pages */
+footer { view-transition-name: site-footer; }
+
+::view-transition-group(root) { animation-duration: var(--fr-dur); animation-timing-function: var(--fr-ease); }
+
+/* default: old page fades up and out, new page rises in */
+::view-transition-old(root) { animation: fr-out var(--fr-dur) var(--fr-ease) both; }
+::view-transition-new(root) { animation: fr-in  var(--fr-dur) var(--fr-ease) both; }
+
+/* moving forward in the menu order: slide left. Going back: slide right */
+html:active-view-transition-type(forward) ::view-transition-old(root) { animation-name: fr-out-left; }
+html:active-view-transition-type(forward) ::view-transition-new(root) { animation-name: fr-in-right; }
+html:active-view-transition-type(back)    ::view-transition-old(root) { animation-name: fr-out-right; }
+html:active-view-transition-type(back)    ::view-transition-new(root) { animation-name: fr-in-left; }
+
+@keyframes fr-out       { to   { opacity: 0; transform: translateY(-14px); } }
+@keyframes fr-in        { from { opacity: 0; transform: translateY(18px); } }
+@keyframes fr-out-left  { to   { opacity: 0; transform: translateX(-60px); } }
+@keyframes fr-in-right  { from { opacity: 0; transform: translateX(60px); } }
+@keyframes fr-out-right { to   { opacity: 0; transform: translateX(60px); } }
+@keyframes fr-in-left   { from { opacity: 0; transform: translateX(-60px); } }
+
+/* ---------- 2. Fallback wipe (Firefox / older browsers; used by fr-transitions.js) ---------- */
+.fr-wipe {
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  background: linear-gradient(90deg, #090b10 0 85%, var(--fr-red) 85% 100%);
+  transform: translateX(-101%);
+}
+.fr-wipe.fr-cover { transform: translateX(0); transition: transform .45s var(--fr-ease); pointer-events: all; }
+.fr-wipe.fr-reveal { transform: translateX(101%); transition: transform .55s var(--fr-ease); }
+
+/* ---------- 3. Scroll progress bar ---------- */
+.fr-progress {
+  position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 10000;
+  background: var(--fr-red); transform-origin: 0 50%; transform: scaleX(0);
+}
+
+/* ---------- 4. Reveal on scroll (with stagger) ---------- */
+.fr-js [data-reveal] { opacity: 0; transform: translateY(28px); }
+.fr-js [data-reveal].is-in {
+  opacity: 1; transform: none;
+  transition: opacity .7s var(--fr-ease), transform .7s var(--fr-ease);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+.fr-js [data-reveal="left"]  { transform: translateX(-36px); }
+.fr-js [data-reveal="right"] { transform: translateX(36px); }
+.fr-js [data-reveal="zoom"]  { transform: scale(.95); }
+
+/* heading underline draws in */
+.fr-js h2[data-reveal]::after {
+  content: ""; display: block; width: 0; height: 4px; margin-top: .6rem; background: var(--fr-red);
+  transition: width .8s var(--fr-ease) .3s;
+}
+.fr-js h2[data-reveal].is-in::after { width: 64px; }
+
+/* ---------- 5. Header: shrinks and hides on scroll down, returns on scroll up ---------- */
+header, .site-header { transition: transform .35s var(--fr-ease), box-shadow .3s, background-color .3s; }
+header.fr-scrolled, .site-header.fr-scrolled { box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
+header.fr-hide, .site-header.fr-hide { transform: translateY(-100%); }
+
+/* nav links: red underline slides in */
+nav a { position: relative; }
+nav a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px;
+  background: var(--fr-red); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--fr-ease);
+}
+nav a:hover::after, nav a[aria-current="page"]::after, nav a.active::after { transform: scaleX(1); }
+
+/* ---------- 6. Micro-interactions ---------- */
+button, .btn, [class*="chip"], [class*="pill"] { transition: transform .25s var(--fr-ease), box-shadow .25s, background-color .25s, color .25s; }
+button:hover, .btn:hover, [class*="chip"]:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .14); }
+button:active, .btn:active { transform: translateY(0) scale(.98); }
+
+[class*="card"] { transition: transform .4s var(--fr-ease), box-shadow .4s; }
+[class*="card"]:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0, 0, 0, .18); }
+[class*="card"] img { transition: transform .8s var(--fr-ease); }
+[class*="card"]:hover img { transform: scale(1.05); }
+
+/* hero image slow zoom on load */
+.hero img, [class*="hero"] img { animation: fr-hero-zoom 2.2s var(--fr-ease) both; }
+@keyframes fr-hero-zoom { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+/* ---------- 7. "Next page" strip (injected by JS before the footer) ---------- */
+.fr-next {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  max-width: 1200px; margin: 3rem auto; padding: 2rem 1.5rem; text-decoration: none;
+  border-top: 1px solid #d7dce6; color: inherit;
+}
+.fr-next small { display: block; font-size: .875rem; letter-spacing: .12em; text-transform: uppercase; color: var(--fr-red); font-weight: 700; }
+.fr-next strong { font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.1; text-transform: uppercase; }
+.fr-next .fr-arrow { font-size: 2.5rem; color: var(--fr-red); transition: transform .35s var(--fr-ease); }
+.fr-next:hover .fr-arrow { transform: translateX(10px); }
+
+/* ---------- 8. Respect "reduce motion" ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  .fr-js [data-reveal] { opacity: 1; transform: none; }
+  @view-transition { navigation: none; }
+}
