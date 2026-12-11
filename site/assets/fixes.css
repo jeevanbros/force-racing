@@ -391,3 +391,21 @@ a.partner:hover { transform: translateY(-2px); border-color: var(--gp-accent); }
     padding: 0.5rem 0.25rem;
   }
 }
+
+/* Circular Dialer Badge & Official Icon Sizing */
+.fr-caller-icon-badge {
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0;
+}
+.fr-caller-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: block;
+}
