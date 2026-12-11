@@ -410,3 +410,100 @@ a.partner:hover { transform: translateY(-2px); border-color: var(--gp-accent); }
   border-radius: 50%;
   display: block;
 }
+
+/* ===== FORCE RACING: RESPONSIVE TEXT FIX (mobile + tablet + PC) ===== */
+:root {
+  --text: #dde2ec;
+  --text-soft: #c2c9d6;
+  --fs-body: 1.0625rem;
+  --fs-label: .875rem;
+  --fs-nav: 1rem;
+  --pad: 1.25rem;
+}
+[data-theme="light"] {
+  --text: #2b3240;
+  --text-soft: #3a4252;
+}
+[data-theme="dark"] {
+  --text: #dde2ec;
+  --text-soft: #c2c9d6;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body { font-size: var(--fs-body); line-height: 1.65; color: var(--text); }
+
+/* ---------- Layout ---------- */
+.container, header .inner, footer .inner {
+  width: 100%;
+  max-width: 1200px;
+  padding-inline: var(--pad);
+  margin-inline: auto;
+}
+
+/* ---------- Text ---------- */
+p, li { font-size: var(--fs-body); line-height: 1.65; color: var(--text); max-width: 65ch; }
+.lead, .intro { font-size: 1.15rem; max-width: 60ch; }
+
+[class*="eyebrow"], [class*="kicker"], [class*="caption"],
+[class*="tag"], [class*="badge"], figcaption, small {
+  font-size: var(--fs-label); letter-spacing: .08em; font-weight: 600; color: var(--text-soft);
+}
+
+h1 { font-size: clamp(2.5rem, 9vw, 3.5rem); line-height: 1.05; }
+h2 { font-size: clamp(2rem, 7vw, 2.6rem); line-height: 1.1; }
+h3 { font-size: clamp(1.35rem, 5vw, 1.6rem); line-height: 1.2; }
+
+/* ---------- Nav, buttons, chips, forms ---------- */
+nav a, header a { font-size: var(--fs-nav); }
+button, .btn, [class*="chip"], [class*="pill"], input, select, textarea {
+  font-size: 1rem;
+  min-height: 44px;
+}
+[class*="chip"], [class*="pill"] { font-weight: 600; }
+[class*="chip"].active, [class*="chip"][aria-current="true"] {
+  background: #0a6ea8; color: #fff; border-color: #0a6ea8;
+}
+
+/* ---------- Mobile menu ---------- */
+@media (max-width: 767px) {
+  nav a, .menu a { display: block; padding: .9rem 0; font-size: 1.125rem; }
+  .menu-toggle, [class*="menu-btn"] { min-width: 44px; min-height: 44px; font-size: 1rem; }
+  [class*="grid"], [class*="split"], [class*="two-col"] {
+    display: grid; grid-template-columns: 1fr; gap: 1.25rem;
+  }
+  h2, p, li { max-width: none; }
+  footer, footer a, footer p { font-size: 1rem; line-height: 1.7; }
+  footer a { display: inline-block; padding: .35rem 0; }
+}
+
+/* ---------- Tablet ---------- */
+@media (min-width: 768px) {
+  :root { --fs-body: 1.125rem; --fs-label: .9375rem; --fs-nav: 1.0625rem; --pad: 2rem; }
+  h1 { font-size: clamp(3.5rem, 6vw, 5.5rem); }
+  h2 { font-size: clamp(2.4rem, 4vw, 3.5rem); max-width: 18ch; }
+  h3 { font-size: clamp(1.6rem, 2.4vw, 2.2rem); }
+}
+
+/* ---------- PC / laptop ---------- */
+@media (min-width: 1100px) {
+  :root { --fs-body: 1.1875rem; --pad: 2.5rem; }
+  .container, header .inner, footer .inner { max-width: 1400px; }
+  .lead, .intro { font-size: 1.35rem; }
+}
+
+/* ---------- Large screens (1440p, 4K) ---------- */
+@media (min-width: 1700px) {
+  html { font-size: 19px; }
+  .container, header .inner, footer .inner { max-width: 1700px; }
+}
+@media (min-width: 2300px) {
+  html { font-size: 22px; }
+  .container, header .inner, footer .inner { max-width: 2000px; }
+}
+
+/* ---------- Footer legal line ---------- */
+footer small, footer [class*="legal"] { font-size: .875rem; }

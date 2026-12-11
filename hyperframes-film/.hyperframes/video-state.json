@@ -1,0 +1,311 @@
+{
+  "version": 1,
+  "historyId": "02f6fecf-c5f5-454c-ac11-dad323808658",
+  "currentRevision": "2b389af2-631f-4681-8e6d-5e6a7f84b053",
+  "pendingChanges": false,
+  "files": {
+    "AGENTS.md": {
+      "hash": "41f39587f3f57f27b0752585b841600d7536c80ec39fe29d3c5bd2c051fe8d00",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\41\\41f39587f3f57f27b0752585b841600d7536c80ec39fe29d3c5bd2c051fe8d00"
+    },
+    "CLAUDE.md": {
+      "hash": "a51de3a9cf393a2a2b9b1912982cca014ca8f01a6e957fdb073ef1c2a9ade812",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\a5\\a51de3a9cf393a2a2b9b1912982cca014ca8f01a6e957fdb073ef1c2a9ade812"
+    },
+    "assets/fonts/barlow-condensed-600.woff2": {
+      "hash": "0b281bf2f4179c06ba68f0a427f2341287c41eacc2ce9d534c6f5c513ac633fb",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\0b\\0b281bf2f4179c06ba68f0a427f2341287c41eacc2ce9d534c6f5c513ac633fb"
+    },
+    "assets/fonts/barlow-condensed-700.woff2": {
+      "hash": "8320299532b4b81498d5b3714d49c9d5938883b55f4c2a1efe6f105bf4a942bd",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\83\\8320299532b4b81498d5b3714d49c9d5938883b55f4c2a1efe6f105bf4a942bd"
+    },
+    "assets/images/ANSYS-640.webp": {
+      "hash": "02388e575272d0f4070e5b9500a3bb24fdbf0413aaa02cf8f92cadc0087723af",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\02\\02388e575272d0f4070e5b9500a3bb24fdbf0413aaa02cf8f92cadc0087723af"
+    },
+    "assets/images/Hoosier-640.webp": {
+      "hash": "f1ad748c8f1eaf32e0a47f585747da075c842cb3402e855651bfe2eb62bb41cf",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\f1\\f1ad748c8f1eaf32e0a47f585747da075c842cb3402e855651bfe2eb62bb41cf"
+    },
+    "assets/images/fr17-wide.webp": {
+      "hash": "a17185a24269cb32cfb79b035168cd8c43c43475d084e67aeb90fdddf709d4bd",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\a1\\a17185a24269cb32cfb79b035168cd8c43c43475d084e67aeb90fdddf709d4bd"
+    },
+    "assets/images/heroimg-1440.webp": {
+      "hash": "8526faadc3f0e3ad8e108e88e577a41bbb57981cfe64f1a82c38fab8eab27ec7",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\85\\8526faadc3f0e3ad8e108e88e577a41bbb57981cfe64f1a82c38fab8eab27ec7"
+    },
+    "assets/images/kart2-640.webp": {
+      "hash": "69442ac15cd270b983aa04abff4141f3569c3d847f69f4bc65bec31d844ddfe6",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\69\\69442ac15cd270b983aa04abff4141f3569c3d847f69f4bc65bec31d844ddfe6"
+    },
+    "assets/images/ktm-640.webp": {
+      "hash": "3b5369e6a5f11c85c8339ae2095beebf1736980d4fe758327320064223733d50",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\3b\\3b5369e6a5f11c85c8339ae2095beebf1736980d4fe758327320064223733d50"
+    },
+    "assets/images/logo.png": {
+      "hash": "25038bf3e488651969453375cf2a8d741ffbcba3138303b62a98b91f603171d3",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\25\\25038bf3e488651969453375cf2a8d741ffbcba3138303b62a98b91f603171d3"
+    },
+    "assets/images/lotus-400.webp": {
+      "hash": "e320e991595dffb5f890278c828d68a326d1926f69a19574fe63d252971c5b65",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\e3\\e320e991595dffb5f890278c828d68a326d1926f69a19574fe63d252971c5b65"
+    },
+    "assets/images/solidworks-400.webp": {
+      "hash": "64d4bbfb3f929afd9f6d64c6a73c20f2c6a23067169424919271057c2fffe145",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\64\\64d4bbfb3f929afd9f6d64c6a73c20f2c6a23067169424919271057c2fffe145"
+    },
+    "assets/images/supra26-bic-desktop-1920.webp": {
+      "hash": "f0c89f9d6d4e322a7d940f5c2a4d38fb3153e80eaefac1e899b1edd43446e0ce",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\f0\\f0c89f9d6d4e322a7d940f5c2a4d38fb3153e80eaefac1e899b1edd43446e0ce"
+    },
+    "assets/images/supra26-bic-wide.webp": {
+      "hash": "942d34d7c94b2a0c0a1c61695316525dd8c5f944e5eea7fb29d1fc99e5254b0a",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\94\\942d34d7c94b2a0c0a1c61695316525dd8c5f944e5eea7fb29d1fc99e5254b0a"
+    },
+    "assets/images/wilwood-400.webp": {
+      "hash": "8c827e37a8149fbc3b2687185a7757ed49b983bcd0719a341947f7b2c381298c",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\8c\\8c827e37a8149fbc3b2687185a7757ed49b983bcd0719a341947f7b2c381298c"
+    },
+    "hyperframes.json": {
+      "hash": "53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\53\\53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
+    },
+    "index.html": {
+      "hash": "6aa98b84b9655d8939cfa48071d3a859214bc2980c98a58b0d6e7e637998903e",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\6a\\6aa98b84b9655d8939cfa48071d3a859214bc2980c98a58b0d6e7e637998903e"
+    },
+    "meta.json": {
+      "hash": "e559cb3d5aad01b181709a1ae0efce602612acf7c77e8c65041006e05abbd1f2",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\e5\\e559cb3d5aad01b181709a1ae0efce602612acf7c77e8c65041006e05abbd1f2"
+    },
+    "package.json": {
+      "hash": "ff4a06217ce037b5d5234176017a22ad701d59714302d8e8699c919ce2b93b1f",
+      "content": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\ff\\ff4a06217ce037b5d5234176017a22ad701d59714302d8e8699c919ce2b93b1f"
+    }
+  },
+  "revisions": {
+    "2b389af2-631f-4681-8e6d-5e6a7f84b053": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1796984421058,
+      "endedAt": 1796984421063,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\aa\\aadd844908d3350f6b7f2e51a283a70fc5cbaefa7aa2809f796dfc811cae71c3",
+          "after": "C:\\Users\\ijk11\\.cache\\hyperframes\\history\\02f6fecf-c5f5-454c-ac11-dad323808658\\blobs\\6a\\6aa98b84b9655d8939cfa48071d3a859214bc2980c98a58b0d6e7e637998903e"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "2b389af2-631f-4681-8e6d-5e6a7f84b053",
+      "id": "035c233c-71eb-40ba-b537-fc8fbc531b27"
+    },
+    "revisions": {
+      "2b389af2-631f-4681-8e6d-5e6a7f84b053": [
+        {
+          "id": "035c233c-71eb-40ba-b537-fc8fbc531b27",
+          "scope": "project",
+          "report": "C:\\Users\\ijk11\\forceracing-website\\hyperframes-film\\.hyperframes\\artifacts\\checks\\035c233c-71eb-40ba-b537-fc8fbc531b27.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1796984441367,
+          "contentHash": "499e185f7b6084a880da14ce634da2119b0bafa740cf75e36c6b01ddbe927c51",
+          "revision": "2b389af2-631f-4681-8e6d-5e6a7f84b053",
+          "inputFingerprint": "75988975fde9c46395c17275aad230a72ca4adbd72b03eac04bcd0573b8e5b50",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "80c8aa81-fd32-44e0-a077-4870289a63c0",
+        "scope": "project",
+        "report": "C:\\Users\\ijk11\\forceracing-website\\hyperframes-film\\.hyperframes\\artifacts\\checks\\80c8aa81-fd32-44e0-a077-4870289a63c0.json",
+        "metadata": {
+          "ok": false,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1796984387069,
+        "contentHash": "ad74b074c04866a8e53a3595aefaff14a4c3c80515c085e1ff39a19ff6d66b8c",
+        "revision": null,
+        "inputFingerprint": "44f222dfb149fd695eb57ee8795695412b57f5013384d8850ffa2d8ab46c614d",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": {
+      "revision": "2b389af2-631f-4681-8e6d-5e6a7f84b053",
+      "id": "7e970f20-4a38-40bc-b08b-c3323b6c7878-4"
+    },
+    "revisions": {
+      "2b389af2-631f-4681-8e6d-5e6a7f84b053": [
+        {
+          "scope": "full",
+          "id": "7e970f20-4a38-40bc-b08b-c3323b6c7878-0",
+          "image": "C:\\Users\\ijk11\\forceracing-website\\hyperframes-film\\.hyperframes\\artifacts\\snapshots\\6eb9b5bb-14d5-4dd3-acb8-f64bbbce0bd8\\frame-00-at-1.5s.png",
+          "time": 1.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796984472208,
+          "contentHash": "7e0bf7cb43def1f78d5c32d77df91026f26a65a240e9bf778edb1217f04c6ab5",
+          "revision": "2b389af2-631f-4681-8e6d-5e6a7f84b053",
+          "inputFingerprint": "75988975fde9c46395c17275aad230a72ca4adbd72b03eac04bcd0573b8e5b50",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "7e970f20-4a38-40bc-b08b-c3323b6c7878-1",
+          "image": "C:\\Users\\ijk11\\forceracing-website\\hyperframes-film\\.hyperframes\\artifacts\\snapshots\\6eb9b5bb-14d5-4dd3-acb8-f64bbbce0bd8\\frame-01-at-5.5s.png",
+          "time": 5.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796984472208,
+          "contentHash": "137b7b4ddc48c3fc32fae3198e1136f629b3574da8482a293d57b9ec37edaebf",
+          "revision": "2b389af2-631f-4681-8e6d-5e6a7f84b053",
+          "inputFingerprint": "75988975fde9c46395c17275aad230a72ca4adbd72b03eac04bcd0573b8e5b50",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "7e970f20-4a38-40bc-b08b-c3323b6c7878-2",
+          "image": "C:\\Users\\ijk11\\forceracing-website\\hyperframes-film\\.hyperframes\\artifacts\\snapshots\\6eb9b5bb-14d5-4dd3-acb8-f64bbbce0bd8\\frame-02-at-9s.png",
+          "time": 9,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796984472209,
+          "contentHash": "8d8200d24f50f42ffaf64d0e87b927689831e6ed58afb56fdcd0965ba0d27f8e",
+          "revision": "2b389af2-631f-4681-8e6d-5e6a7f84b053",
+          "inputFingerprint": "75988975fde9c46395c17275aad230a72ca4adbd72b03eac04bcd0573b8e5b50",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "7e970f20-4a38-40bc-b08b-c3323b6c7878-3",
+          "image": "C:\\Users\\ijk11\\forceracing-website\\hyperframes-film\\.hyperframes\\artifacts\\snapshots\\6eb9b5bb-14d5-4dd3-acb8-f64bbbce0bd8\\frame-03-at-12.5s.png",
+          "time": 12.5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796984472209,
+          "contentHash": "544b6a4e14b0559cfa3bf7278e71bd303571ab869ab85e9581b485da0afeb22b",
+          "revision": "2b389af2-631f-4681-8e6d-5e6a7f84b053",
+          "inputFingerprint": "75988975fde9c46395c17275aad230a72ca4adbd72b03eac04bcd0573b8e5b50",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "7e970f20-4a38-40bc-b08b-c3323b6c7878-4",
+          "image": "C:\\Users\\ijk11\\forceracing-website\\hyperframes-film\\.hyperframes\\artifacts\\snapshots\\6eb9b5bb-14d5-4dd3-acb8-f64bbbce0bd8\\frame-04-at-13.75s.png",
+          "time": 13.75,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1796984472210,
+          "contentHash": "544b6a4e14b0559cfa3bf7278e71bd303571ab869ab85e9581b485da0afeb22b",
+          "revision": "2b389af2-631f-4681-8e6d-5e6a7f84b053",
+          "inputFingerprint": "75988975fde9c46395c17275aad230a72ca4adbd72b03eac04bcd0573b8e5b50",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "f31d8e4a-df48-43e3-a629-60fcb8169f76",
+      "completedAt": 1796984568428,
+      "output": "C:\\Users\\ijk11\\forceracing-website\\hyperframes-film\\force-racing-launch.mp4",
+      "status": "completed",
+      "revision": "2b389af2-631f-4681-8e6d-5e6a7f84b053"
+    },
+    "retainedRevisions": [
+      "2b389af2-631f-4681-8e6d-5e6a7f84b053"
+    ]
+  },
+  "pendingArtifactCleanup": []
+}
