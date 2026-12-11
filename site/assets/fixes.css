@@ -242,17 +242,17 @@ body,
 .social-icon { width: 16px; height: 16px; flex-shrink: 0; }
 a.partner { text-decoration: none; cursor: pointer; }
 a.partner:hover { transform: translateY(-2px); border-color: var(--gp-accent); }
-/* Compact Homepage Hero Photo Height */
+/* Homepage Hero Framing (~720-820px on desktop so full car sits above text) */
 .home-hero {
-  min-height: clamp(380px, 58svh, 560px);
+  min-height: clamp(640px, 84svh, 820px);
   height: auto;
 }
 .home-hero-content {
-  padding: clamp(5rem, 8vw, 6.5rem) var(--gp-gutter) clamp(1.5rem, 3vw, 2.25rem);
+  padding: clamp(5rem, 8vw, 7rem) var(--gp-gutter) clamp(1.75rem, 3.5vw, 2.75rem);
 }
 @media (max-width: 980px), (orientation: portrait) and (max-width: 1024px) {
   .home-hero {
-    min-height: clamp(360px, 60svh, 520px);
+    min-height: clamp(560px, 82svh, 760px);
     height: auto;
   }
 }
