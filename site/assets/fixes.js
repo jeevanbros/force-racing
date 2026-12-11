@@ -87,3 +87,52 @@
     }, 1500);
   });
 })();
+
+(function () {
+  function initHeroCountdown() {
+    var hero = document.querySelector(".home-hero");
+    if (!hero || document.querySelector(".hero-countdown-strip")) return;
+
+    var strip = document.createElement("section");
+    strip.className = "hero-countdown-strip";
+    strip.setAttribute("aria-label", "Supra 2027 event countdown");
+    strip.innerHTML =
+      '<div class="wrap hero-countdown-inner">' +
+        '<div class="hero-countdown-copy">' +
+          '<span class="eyebrow" style="margin-bottom:0">Next milestone</span>' +
+          '<p class="hero-countdown-title">Supra 2027 event.</p>' +
+        '</div>' +
+        '<div class="hero-countdown-grid" role="timer" aria-label="Time remaining until Supra 2027 event">' +
+          '<div class="hero-cd-cell"><span class="hero-cd-val" data-hcd="d">--</span><span class="hero-cd-unit">Days</span></div>' +
+          '<div class="hero-cd-cell"><span class="hero-cd-val" data-hcd="h">--</span><span class="hero-cd-unit">Hrs</span></div>' +
+          '<div class="hero-cd-cell"><span class="hero-cd-val" data-hcd="m">--</span><span class="hero-cd-unit">Min</span></div>' +
+          '<div class="hero-cd-cell"><span class="hero-cd-val" data-hcd="s">--</span><span class="hero-cd-unit">Sec</span></div>' +
+        '</div>' +
+      '</div>';
+
+    hero.insertAdjacentElement("afterend", strip);
+
+    var target = Date.parse("2027-07-15T09:00:00+05:30");
+    var dEl = strip.querySelector('[data-hcd="d"]');
+    var hEl = strip.querySelector('[data-hcd="h"]');
+    var mEl = strip.querySelector('[data-hcd="m"]');
+    var sEl = strip.querySelector('[data-hcd="s"]');
+    function pad(v) { return v < 10 ? "0" + v : String(v); }
+    function tick() {
+      var diff = Math.max(0, target - Date.now());
+      var totalSec = Math.floor(diff / 1000);
+      dEl.textContent = String(Math.floor(totalSec / 86400));
+      hEl.textContent = pad(Math.floor((totalSec % 86400) / 3600));
+      mEl.textContent = pad(Math.floor((totalSec % 3600) / 60));
+      sEl.textContent = pad(totalSec % 60);
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initHeroCountdown);
+  } else {
+    initHeroCountdown();
+  }
+})();
