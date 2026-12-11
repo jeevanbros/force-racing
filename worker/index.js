@@ -130,7 +130,7 @@ export async function route(request, env, ctx) {
         upperClean,
         withSimPrefix,
         withFrPrefix,
-        '%' + upperClean + '%',
+        upperClean.length >= 6 ? ('%' + upperClean + '%') : '__NO_SHORT_WILDCARD__',
         upperClean,
         emailLower,
         phoneDigits,

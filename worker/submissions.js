@@ -41,6 +41,9 @@ export function validateSubmission(data) {
   const turnstileToken = string(data.turnstileToken, 'Security check', 2048);
   const out = { type: data.type, name, email: address, phone, organization, tier, message, consent: true, idempotencyKey, turnstileToken };
   if (typeof data.screenshotBase64 === 'string' && data.screenshotBase64) {
+    if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(data.screenshotBase64)) {
+      throw new HttpError(400, 'Upload a valid PNG, JPG or WebP image.');
+    }
     out.screenshotBase64 = data.screenshotBase64;
   }
   return out;
@@ -143,7 +146,17 @@ export async function forwardToGoogleSheets(env, record) {
 function receipt(record, ctx, env) {
   background(ctx, deliverDue(env, record.id));
   background(ctx, forwardToGoogleSheets(env, record));
-  return json({ ok: true, reference: record.reference, message: 'Registration confirmed. Your official Paddock Pass and QR credential have been generated.' }, 201);
+  const messages = {
+    recruitment: 'Application transmitted.',
+    sponsor: 'Partnership enquiry received.',
+    donate: 'Partnership enquiry received.',
+    contact: 'Message received. We will reply shortly.'
+  };
+  return json({
+    ok: true,
+    reference: record.reference,
+    message: messages[record.type] || 'Registration confirmed. Your official Paddock Pass and QR credential have been generated.'
+  }, 201);
 }
 
 export async function submit(request, env, ctx) {
