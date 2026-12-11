@@ -13,7 +13,7 @@ import { transform } from 'esbuild';
 const MODE = process.argv.includes('--inline') ? 'inline' : 'link';
 const PAGES = ['index', 'cars', 'team', 'recruitment', 'support', 'contact', 'trail', 'privacy'];
 const OUT = 'site/assets/build';
-const V = '5.3';
+const V = '5.4';
 
 const TARGET = ['chrome100', 'safari15', 'firefox100'];
 const minifyCss = async src => (await transform(src, { loader: 'css', minify: true, target: TARGET })).code;

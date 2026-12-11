@@ -242,18 +242,76 @@ body,
 .social-icon { width: 16px; height: 16px; flex-shrink: 0; }
 a.partner { text-decoration: none; cursor: pointer; }
 a.partner:hover { transform: translateY(-2px); border-color: var(--gp-accent); }
-/* Homepage Hero Framing (~720-820px on desktop so full car sits above text) */
+/* Homepage Hero: Photo above, DREAM. BUILD. RACE. text below (zero overlap) */
+.site-header.home-header {
+  position: relative;
+  background: var(--gp-bg);
+  border-bottom: 1px solid var(--gp-line);
+}
 .home-hero {
-  min-height: clamp(640px, 84svh, 820px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  min-height: 0;
   height: auto;
+  padding: 0;
+  background: var(--gp-bg);
+}
+.home-hero-bg {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: clamp(320px, 54vw, 620px);
+  overflow: hidden;
+}
+.home-hero-bg picture,
+.home-hero-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  filter: none;
+}
+.home-hero-scrim {
+  display: none;
 }
 .home-hero-content {
-  padding: clamp(5rem, 8vw, 7rem) var(--gp-gutter) clamp(1.75rem, 3.5vw, 2.75rem);
+  position: relative;
+  z-index: 1;
+  padding: clamp(1.75rem, 3.5vw, 2.75rem) var(--gp-gutter) clamp(2rem, 4vw, 3rem);
+  background: var(--gp-bg);
+}
+.home-hero .hero-title {
+  color: var(--gp-ink);
+  text-shadow: none;
+}
+.home-hero .hero-subtitle {
+  color: var(--gp-ink-2);
+  text-shadow: none;
+}
+.home-hero .hero-subtitle strong {
+  color: var(--gp-ink);
+}
+[data-theme="light"] .home-hero .hero-title {
+  color: #0b0f19;
+}
+[data-theme="light"] .home-hero .hero-subtitle {
+  color: #475569;
+}
+[data-theme="light"] .home-hero .hero-subtitle strong {
+  color: #0b0f19;
 }
 @media (max-width: 980px), (orientation: portrait) and (max-width: 1024px) {
   .home-hero {
-    min-height: clamp(560px, 82svh, 760px);
+    min-height: 0;
     height: auto;
+  }
+  .home-hero-bg {
+    height: clamp(240px, 52vw, 420px);
+  }
+  .home-hero-content {
+    padding: 1.5rem var(--gp-gutter) 2rem;
   }
 }
 
