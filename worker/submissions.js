@@ -2,17 +2,40 @@ import { HttpError, now, sha, hmac, equal, stmt, random, string, email, readBody
 import { settings, readiness, campaignState } from './settings.js';
 import { deliverDue } from './telegram.js';
 
+function sanitizeSingleLine(value) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/<[^>]*>/g, '')
+    .trim();
+}
+
+function sanitizeMultiLine(value) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/<[^>]*>/g, '')
+    .trim();
+}
+
 export function validateSubmission(data) {
   if (!['contact', 'sponsor', 'donate', 'registration', 'recruitment'].includes(data.type)) throw new HttpError(400, 'Choose a valid submission type.');
   if (data.consent !== true) throw new HttpError(400, 'Consent is required to send this form.');
   if (data.website !== '' && data.website !== undefined) throw new HttpError(400, 'The form could not be accepted.');
-  const name = string(data.name, 'Name', 100, true);
-  const address = email(data.email);
-  const phone = string(data.phone, 'Phone', 40, ['registration', 'recruitment'].includes(data.type));
+  const name = sanitizeSingleLine(string(data.name, 'Name', 100, true));
+  if (!name) throw new HttpError(400, 'Name is missing or too long.');
+  const address = sanitizeSingleLine(email(data.email));
+  const phone = sanitizeSingleLine(string(data.phone, 'Phone', 40, ['registration', 'recruitment'].includes(data.type)));
   if (phone && (!/^[+\d() .-]+$/.test(phone) || phone.replace(/\D/g, '').length < 7 || phone.replace(/\D/g, '').length > 18)) throw new HttpError(400, 'Enter a valid phone number.');
-  const organization = string(data.organization, 'Organisation / college', 160, ['registration', 'recruitment'].includes(data.type));
-  const tier = string(data.tier, 'Tier / Subsystem', 100, false);
-  const message = string(data.message, 'Message', 4000, data.type !== 'registration');
+  const orgRequired = ['registration', 'recruitment'].includes(data.type);
+  const organization = sanitizeSingleLine(string(data.organization, 'Organisation / college', 160, orgRequired));
+  if (orgRequired && !organization) throw new HttpError(400, 'Organisation / college is missing or too long.');
+  const tier = sanitizeSingleLine(string(data.tier, 'Tier / Subsystem', 100, false));
+  const msgRequired = data.type !== 'registration';
+  const message = sanitizeMultiLine(string(data.message, 'Message', 4000, msgRequired));
+  if (msgRequired && !message) throw new HttpError(400, 'Message is missing or too long.');
   const idempotencyKey = string(data.idempotencyKey, 'Request key', 128, true);
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) throw new HttpError(400, 'Use a valid request key.');
   const turnstileToken = string(data.turnstileToken, 'Security check', 2048);
@@ -86,23 +109,25 @@ export async function forwardToGoogleSheets(env, record) {
     else if (record.type === 'donate') eventSheet = 'Contributions';
     else if (record.type === 'contact') eventSheet = 'Inquiries';
 
+    const safeOrganization = sanitizeSingleLine(record.organization);
+    const safeReference = sanitizeSingleLine(record.reference);
     const payload = {
       action: 'submit',
       eventSheet,
-      type: record.type,
-      reference: record.reference,
-      id: record.reference,
-      name: record.name,
-      companyName: record.organization,
-      rollNumber: record.organization,
-      email: record.email,
-      phone: record.phone,
-      tier: record.tier,
-      message: record.message,
+      type: sanitizeSingleLine(record.type),
+      reference: safeReference,
+      id: safeReference,
+      name: sanitizeSingleLine(record.name),
+      companyName: safeOrganization,
+      rollNumber: safeOrganization,
+      email: sanitizeSingleLine(record.email),
+      phone: sanitizeSingleLine(record.phone),
+      tier: sanitizeSingleLine(record.tier),
+      message: sanitizeMultiLine(record.message),
       screenshotBase64: record.screenshotBase64 || '',
       timestamp: record.submitted_at || new Date().toISOString(),
       sendEmail: true,
-      recipientEmail: config.contact?.email || 'team.force.racing.kitsw@gmail.com'
+      recipientEmail: sanitizeSingleLine(config.contact?.email) || 'team.force.racing.kitsw@gmail.com'
     };
 
     const fetcher = env.__fetch || fetch;

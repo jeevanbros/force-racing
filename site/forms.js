@@ -4,6 +4,8 @@
   const forms = [...document.querySelectorAll('[data-form]')];
   const states = new Map(forms.map(form => [form, { enabled: true, busy: false, key: null, token: '', widget: null }]));
 
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
   const status = (form, message, state = '', focus = false) => {
     const el = form.querySelector('.form-status');
     if (!el) return;
@@ -170,6 +172,7 @@
       status(form, 'Transmitting to race control…');
 
       let successData = null;
+      let apiError = '';
 
       // Try worker API first
       try {
@@ -180,13 +183,16 @@
           body: JSON.stringify(payload), signal: controller.signal, credentials: 'same-origin'
         });
         clearTimeout(timer);
-        if (response.ok) {
-          successData = await response.json();
+        const data = await response.json().catch(() => null);
+        if (response.ok && data && data.ok) {
+          successData = data;
+        } else if (data && data.ok === false && typeof data.error === 'string' && data.error.trim()) {
+          apiError = data.error.trim();
         }
       } catch (err) {}
 
-      // Fallback directly to Google Apps Script if worker endpoint failed or local preview
-      if (!successData || !successData.ok) {
+      // Fallback directly to Google Apps Script only if worker endpoint was unavailable or local preview
+      if ((!successData || !successData.ok) && !apiError) {
         try {
           const scriptRes = await fetch(APPS_SCRIPT_URL, {
             method: 'POST',
@@ -195,7 +201,9 @@
           });
           const resJson = await scriptRes.json();
           if (resJson.status === 'success') {
-            successData = { ok: true, reference: resJson.passId || resJson.reference, verifyUrl: resJson.verifyUrl, qrUrl: resJson.qrUrl, emailResult: resJson.emailResult };
+            successData = { ok: true, reference: resJson.passId || resJson.reference, message: resJson.message, verifyUrl: resJson.verifyUrl, qrUrl: resJson.qrUrl, emailResult: resJson.emailResult };
+          } else if (resJson && typeof resJson.error === 'string' && resJson.error.trim()) {
+            apiError = resJson.error.trim();
           }
         } catch (errFallback) {}
       }
@@ -205,19 +213,25 @@
 
       if (successData && (successData.ok || successData.reference)) {
         const ref = successData.reference || successData.passId || 'CONFIRMED';
+        const safeRef = escapeHtml(ref);
+        const safeEmail = escapeHtml(payload.email);
+        const safeMessage = typeof successData.message === 'string' && successData.message.trim() ? escapeHtml(successData.message.trim()) : '';
         form.reset(); clearErrors(form); state.key = null;
         if (form.dataset.form === 'registration') {
           const verifyLink = `verify.html?pass=${encodeURIComponent(ref)}`;
           const emailDispatched = successData && successData.emailResult && successData.emailResult.sent;
           const emailMsg = emailDispatched
-            ? `A confirmation email with your scannable QR Pass has been dispatched to <strong>${payload.email}</strong>.`
-            : `A confirmation email has been queued for <strong>${payload.email}</strong>. Your trackside credential is ready below.`;
-          status(form, `<strong>🏁 ON-SPOT REGISTRATION CONFIRMED!</strong><br>Your Official Pilot Pass: <span style="font-family:monospace;font-size:1.3rem;color:#00f0ff;font-weight:900;">${ref}</span><br>${emailMsg}<div style="margin-top:12px;"><a class="btn" href="${verifyLink}" style="display:inline-block;background:#00f0ff;color:#000;font-weight:800;padding:10px 18px;border-radius:4px;text-decoration:none;">Open Pass Checker &amp; Trackside Pass &rarr;</a></div>`, 'success', true);
+            ? `A confirmation email with your scannable QR Pass has been dispatched to <strong>${safeEmail}</strong>.`
+            : `A confirmation email has been queued for <strong>${safeEmail}</strong>. Your trackside credential is ready below.`;
+          status(form, `<strong>🏁 ON-SPOT REGISTRATION CONFIRMED!</strong><br>Your Official Pilot Pass: <span style="font-family:monospace;font-size:1.3rem;color:#00f0ff;font-weight:900;">${safeRef}</span><br>${emailMsg}<div style="margin-top:12px;"><a class="btn" href="${verifyLink}" style="display:inline-block;background:#00f0ff;color:#000;font-weight:800;padding:10px 18px;border-radius:4px;text-decoration:none;">Open Pass Checker &amp; Trackside Pass &rarr;</a></div>`, 'success', true);
         } else if (form.dataset.form === 'recruitment') {
-          status(form, `<strong>🏁 APPLICATION TRANSMITTED!</strong><br>Candidate Reference: <span style="font-family:monospace;font-size:1.2rem;color:#ff1801;font-weight:900;">${ref}</span><br>A welcoming email with your Interview Pass and preparation guidelines has been dispatched to your email. Subsystem leads will contact you shortly for your Central Workshop interview.`, 'success', true);
+          status(form, `<strong>🏁 APPLICATION TRANSMITTED!</strong><br>Candidate Reference: <span style="font-family:monospace;font-size:1.2rem;color:#ff1801;font-weight:900;">${safeRef}</span><br>A welcoming email with your Interview Pass and preparation guidelines has been dispatched to your email. Subsystem leads will contact you shortly for your Central Workshop interview.`, 'success', true);
         } else {
-          status(form, `Your enquiry has been received. Reference: <strong>${ref}</strong>. The Force Racing management team will follow up promptly.`, 'success', true);
+          const summaryMsg = safeMessage || 'Your enquiry has been received. The Force Racing management team will follow up promptly.';
+          status(form, `${summaryMsg} Reference: <strong>${safeRef}</strong>.`, 'success', true);
         }
+      } else if (apiError) {
+        status(form, escapeHtml(apiError), 'error', true);
       } else {
         status(form, 'Submission failed. Please check your network connection or contact team organizers directly at <a href="mailto:team.force.racing.kitsw@gmail.com">team.force.racing.kitsw@gmail.com</a>.', 'error', true);
       }

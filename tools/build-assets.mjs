@@ -10,10 +10,10 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { transform } from 'esbuild';
 
-const MODE = process.argv.includes('--link') ? 'link' : 'inline';
-const PAGES = ['index', 'cars', 'team', 'recruitment', 'support', 'contact'];
+const MODE = process.argv.includes('--inline') ? 'inline' : 'link';
+const PAGES = ['index', 'cars', 'team', 'recruitment', 'support', 'contact', 'trail', 'privacy'];
 const OUT = 'site/assets/build';
-const V = '2.5';
+const V = '5.0';
 
 const TARGET = ['chrome100', 'safari15', 'firefox100'];
 const minifyCss = async src => (await transform(src, { loader: 'css', minify: true, target: TARGET })).code;
@@ -27,8 +27,8 @@ const dialer = await readFile('site/modules/caller-dialer/caller-dialer.css', 'u
 const css = await minifyCss(`${core}\n${dialer}`);
 
 if (MODE === 'link') {
-  await writeFile(`${OUT}/site.min.css`, css);
-  console.log(`css   ${OUT}/site.min.css  ${(css.length / 1024).toFixed(1)} KB`);
+  await writeFile('site/assets/styles.css', css);
+  console.log(`css   site/assets/styles.css  ${(css.length / 1024).toFixed(1)} KB`);
 } else {
   console.log(`css   inline  ${(css.length / 1024).toFixed(1)} KB per page`);
 }
@@ -50,16 +50,16 @@ console.log(`js    ${jsSizes.join('  ')}`);
 // ---- rewrite the pages
 const CSS_BLOCK = /<!--build:css-->[\s\S]*?<!--\/build:css-->/;
 const CSS_LINKS = /<link rel="stylesheet" href="styles\.css(?:\?v=[\d.]+)?"><link rel="stylesheet" href="modules\/caller-dialer\/caller-dialer\.css">/;
-const CSS_BUNDLE = /<link rel="stylesheet" href="assets\/build\/site\.min\.css(?:\?v=[\d.]+)?">/;
+const CSS_BUNDLE = /<link rel="stylesheet" href="(?:\/assets\/styles\.css|assets\/build\/site\.min\.css)(?:\?v=[\d.]+)?">/;
 
 const cssTag = MODE === 'link'
-  ? `<link rel="stylesheet" href="assets/build/site.min.css?v=${V}">`
+  ? `<link rel="stylesheet" href="/assets/styles.css?v=${V}">`
   : `<!--build:css--><style>${css}</style><!--/build:css-->`;
 
 const scriptMap = [
   [/src="(?:assets\/build\/)?app(?:\.min)?\.js(?:\?v=[\d.]+)?"/g, `src="assets/build/app.min.js?v=${V}"`],
   [/src="(?:assets\/build\/)?forms(?:\.min)?\.js(?:\?v=[\d.]+)?"/g, `src="assets/build/forms.min.js?v=${V}"`],
-  [/src="modules\/caller-dialer\/caller-dialer\.js"/g, `src="assets/build/caller-dialer.min.js?v=${V}"`],
+  [/src="(?:assets\/build\/|modules\/caller-dialer\/)caller-dialer(?:\.min)?\.js(?:\?v=[\d.]+)?"/g, `src="assets/build/caller-dialer.min.js?v=${V}"`],
 ];
 
 for (const page of PAGES) {

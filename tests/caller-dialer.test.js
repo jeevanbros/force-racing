@@ -75,8 +75,9 @@ test('Caller Dialer Audit: Site pages have zero bracketed phone numbers and incl
     const bracketMatch = html.match(bracketPhoneRegex);
     assert.equal(bracketMatch, null, `${page} must NOT contain bracketed phone numbers like (+91...)`);
 
-    // 2. Ships the caller dialer styles — either the module link or the inlined build bundle
+    // 2. Ships the caller dialer styles — either the module link or the built bundle
     const dialerCss = html.includes('modules/caller-dialer/caller-dialer.css')
+      || html.includes('/assets/styles.css')
       || html.includes('assets/build/site.min.css')
       || html.includes('.fr-caller-link:focus-visible');
     assert.ok(dialerCss, `${page} must ship caller-dialer.css (link or inlined bundle)`);

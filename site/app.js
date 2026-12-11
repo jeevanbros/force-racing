@@ -1,9 +1,9 @@
 (() => {
   const root = document.documentElement;
+  root.classList.add('js');
   const toggle = document.querySelector('.menu-toggle');
   const nav = document.querySelector('#main-nav');
   if (toggle && nav) {
-    root.classList.add('js');
     const close = (returnFocus = false) => {
       toggle.setAttribute('aria-expanded', 'false');
       toggle.textContent = 'Menu +';
@@ -143,14 +143,17 @@
         return;
       }
       e.preventDefault();
-      document.body.classList.add('page-exit');
+      document.body.classList.add('page-fade-out');
       setTimeout(() => {
         window.location.href = href;
       }, 160);
     });
 
-    window.addEventListener('pageshow', () => {
-      document.body.classList.remove('page-exit');
+    window.addEventListener('pageshow', (e) => {
+      document.body.classList.remove('page-fade-out');
+      if (!e.persisted && !window.location.hash) {
+        window.scrollTo(0, 0);
+      }
     });
   }
 
@@ -166,6 +169,7 @@
       const text = btn.querySelector('.theme-text');
       if (icon) icon.textContent = isLight ? '☀️' : '🌙';
       if (text) text.textContent = isLight ? 'LIGHT' : 'DARK';
+      btn.setAttribute('aria-pressed', String(isLight));
       btn.setAttribute('aria-label', isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode');
       btn.setAttribute('title', isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode');
     });
