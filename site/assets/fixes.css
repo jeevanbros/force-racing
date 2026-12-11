@@ -254,7 +254,7 @@ a.partner:hover { transform: translateY(-2px); border-color: var(--gp-accent); }
   flex-direction: column;
   justify-content: flex-end;
   align-items: stretch;
-  min-height: clamp(540px, 56.25vw, 810px);
+  min-height: clamp(580px, 60vw, 860px);
   height: auto;
   padding: 0;
   overflow: hidden;
@@ -286,7 +286,7 @@ a.partner:hover { transform: translateY(-2px); border-color: var(--gp-accent); }
 .home-hero-content {
   position: relative;
   z-index: 3;
-  padding: 1.5rem var(--gp-gutter) clamp(1rem, 2vw, 1.75rem);
+  padding: 1.5rem var(--gp-gutter) clamp(0.4rem, 1vw, 0.75rem);
   background: transparent;
 }
 .home-hero .hero-title,
@@ -298,6 +298,7 @@ a.partner:hover { transform: translateY(-2px); border-color: var(--gp-accent); }
 [data-theme="light"] .home-hero .hero-subtitle {
   color: #e2e8f0;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+  margin-bottom: 0.25rem;
 }
 .home-hero .hero-subtitle strong,
 [data-theme="light"] .home-hero .hero-subtitle strong {
