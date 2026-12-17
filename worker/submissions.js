@@ -1,6 +1,8 @@
 import { HttpError, now, sha, hmac, equal, stmt, random, string, email, readBody, parseJSON, sameOrigin, rate, local, secretReady, background, json } from './core.js';
 import { settings, readiness, campaignState } from './settings.js';
 import { deliverDue } from './telegram.js';
+import { dispatchToOwnBot } from './bot.js';
+import { buildWhatsAppLeadLink } from './whatsapp.js';
 
 function sanitizeSingleLine(value) {
   if (typeof value !== 'string') return '';
@@ -33,13 +35,14 @@ export function validateSubmission(data) {
   const organization = sanitizeSingleLine(string(data.organization, 'Organisation / college', 160, orgRequired));
   if (orgRequired && !organization) throw new HttpError(400, 'Organisation / college is missing or too long.');
   const tier = sanitizeSingleLine(string(data.tier, 'Tier / Subsystem', 100, false));
+  const year = sanitizeSingleLine(string(data.year, 'Year', 32, false));
   const msgRequired = data.type !== 'registration';
   const message = sanitizeMultiLine(string(data.message, 'Message', 4000, msgRequired));
   if (msgRequired && !message) throw new HttpError(400, 'Message is missing or too long.');
   const idempotencyKey = string(data.idempotencyKey, 'Request key', 128, true);
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) throw new HttpError(400, 'Use a valid request key.');
   const turnstileToken = string(data.turnstileToken, 'Security check', 2048);
-  const out = { type: data.type, name, email: address, phone, organization, tier, message, consent: true, idempotencyKey, turnstileToken };
+  const out = { type: data.type, name, email: address, phone, organization, tier, year, message, consent: true, idempotencyKey, turnstileToken };
   if (typeof data.screenshotBase64 === 'string' && data.screenshotBase64) {
     if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(data.screenshotBase64)) {
       throw new HttpError(400, 'Upload a valid PNG, JPG or WebP image.');
@@ -71,16 +74,255 @@ export async function existing(env, source, key, payloadHash) {
   return row;
 }
 
+function parseRecruitmentDetails(record) {
+  const org = sanitizeSingleLine(record.organization || '');
+  const parts = org.split(/\s*[·|,/\-]+\s*/).map(p => p.trim()).filter(Boolean);
+  let rollNo = '';
+  let branch = '';
+  let year = sanitizeSingleLine(record.year || '');
+  for (const p of parts) {
+    if (!rollNo && /^[A-Z]?\d{2}[A-Z]{2,4}\d{2,4}$/i.test(p)) { rollNo = p.toUpperCase(); continue; }
+    if (!year && /\b(1st|2nd|3rd|4th|y[1-4]|first|second|third|fourth)\b/i.test(p)) { year = p; continue; }
+    if (!branch) branch = p;
+  }
+  if (!rollNo && parts.length) rollNo = parts[0];
+
+  const branchSrc = (branch || rollNo || org).toUpperCase();
+  const branchCode =
+    branchSrc.includes('MECH') || /\bME\b|\d{2}ME\d/i.test(branchSrc) ? 'ME' :
+    branchSrc.includes('CSE') || branchSrc.includes('COMP') ? 'CSE' :
+    branchSrc.includes('ECE') || branchSrc.includes('ELECTRON') ? 'ECE' :
+    branchSrc.includes('EEE') || branchSrc.includes('ELECTR') ? 'EEE' :
+    branchSrc.includes('CIVIL') || /\bCE\b|\d{2}CE\d/i.test(branchSrc) ? 'CE' :
+    branchSrc.includes('IT') || branchSrc.includes('INFO') ? 'IT' :
+    branchSrc.includes('AI') || branchSrc.includes('DATA') ? 'AI' : 'GEN';
+
+  const yearSrc = (year || org).toLowerCase();
+  const yearCode =
+    /1st|first|y1|\b1\b/.test(yearSrc) ? 'Y1' :
+    /2nd|second|y2|\b2\b/.test(yearSrc) ? 'Y2' :
+    /3rd|third|y3|\b3\b/.test(yearSrc) ? 'Y3' :
+    /4th|fourth|y4|\b4\b/.test(yearSrc) ? 'Y4' : 'Y0';
+
+  const role = sanitizeSingleLine(record.tier || '');
+  const roleLow = role.toLowerCase();
+  const deptCode =
+    roleLow.includes('aero') ? 'AERO' :
+    roleLow.includes('power') || roleLow.includes('engine') || roleLow.includes('drive') ? 'PWR' :
+    roleLow.includes('chassis') ? 'CHAS' :
+    roleLow.includes('susp') || roleLow.includes('dyn') || roleLow.includes('brake') ? 'DYN' :
+    roleLow.includes('elec') || roleLow.includes('telem') || roleLow.includes('daq') ? 'ELEC' :
+    roleLow.includes('media') || roleLow.includes('pr') || roleLow.includes('corp') || roleLow.includes('fin') ? 'PR' : 'TEAM';
+
+  return { rollNo: rollNo || org || 'N/A', branch: branch || branchCode, year: year || yearCode, branchYear: `${branchCode}${yearCode}`, deptCode, role: role || 'General' };
+}
+
+function buildForceRacingId(record, reference) {
+  const info = parseRecruitmentDetails(record);
+  let digits = '';
+  for (const ch of String(reference || '')) {
+    if (ch >= '0' && ch <= '9') digits += ch;
+  }
+  while (digits.length < 4) digits += String(Math.floor(1000 + Math.random() * 9000));
+  const num = digits.slice(-4);
+  return { ...info, forceRacingId: `FR-${info.branchYear}-${info.deptCode}-${num}` };
+}
+
+function escHtml(v) {
+  return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function buildRecruitmentEmailHtml(record, recInfo) {
+  const row = (label, val, extraStyle = '') =>
+    `<tr><td style="padding:12px 16px 12px 0;border-bottom:1px solid #e6e9ef;width:40%;font:600 14px/1.45 Arial,sans-serif;color:#566074;vertical-align:top;">${escHtml(label)}</td><td style="padding:12px 0;border-bottom:1px solid #e6e9ef;font:15px/1.5 Arial,sans-serif;color:#1b2230;vertical-align:top;${extraStyle}">${escHtml(val)}</td></tr>`;
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"></head>
+<body style="margin:0;padding:0;background:#f2f4f8;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Application received. Your permanent Force Racing ID is ${escHtml(recInfo.forceRacingId)}.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8;padding:24px 12px;">
+<tr><td align="center">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;">
+    <tr><td style="background:#090b10;padding:22px 28px;border-bottom:4px solid #d6001c;">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td style="padding-right:14px;"><img src="https://force-racing.force-racing.workers.dev/assets/original/favicon.png" width="52" height="52" alt="Force Racing logo" style="display:block;border:0;border-radius:8px;background:#fff;"></td>
+        <td>
+          <div style="font:700 22px Arial,sans-serif;letter-spacing:1px;color:#ffffff;">FORCE RACING</div>
+          <div style="font:13px Arial,sans-serif;letter-spacing:3px;color:#c2c9d6;">KITS WARANGAL</div>
+        </td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="padding:32px 28px 8px;">
+      <h1 style="margin:0 0 12px;font:700 26px/1.25 Arial,sans-serif;color:#090b10;">Application received</h1>
+      <div style="font:16px/1.6 Arial,sans-serif;color:#2b3240;">Dear ${escHtml(record.name)},<br><br>Thank you for applying to join Force Racing. Our recruitment panel has received your application and assigned your permanent Force Racing ID below.</div>
+    </td></tr>
+    <tr><td style="padding:20px 28px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff3f4;border:2px solid #d6001c;border-radius:10px;">
+        <tr><td align="center" style="padding:18px 12px;">
+          <div style="font:700 12px Arial,sans-serif;letter-spacing:2px;color:#d6001c;text-transform:uppercase;">Your Permanent Force Racing ID</div>
+          <div style="margin-top:6px;font:700 24px 'Courier New',monospace;letter-spacing:1.5px;color:#090b10;">${escHtml(recInfo.forceRacingId)}</div>
+          <div style="margin-top:8px;font:12px Arial,sans-serif;color:#566074;">Submission Reference: ${escHtml(record.reference)}</div>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:0 28px 28px;">
+      <h2 style="margin:8px 0 10px;font:700 18px Arial,sans-serif;color:#090b10;">Application summary</h2>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${row('Name', record.name)}
+        ${row('Email', record.email)}
+        ${row('Phone', record.phone)}
+        ${row('Roll number', recInfo.rollNo)}
+        ${row('Branch', recInfo.branch)}
+        ${row('Year', recInfo.year)}
+        ${row('Role / Department', recInfo.role)}
+        ${row('Statement / Why join', record.message, 'white-space:pre-wrap;')}
+      </table>
+      <p style="margin:20px 0 0;font:15px/1.6 Arial,sans-serif;color:#2b3240;">Please keep your permanent Force Racing ID for interviews, workshop access, and all future correspondence.</p>
+    </td></tr>
+    <tr><td style="background:#f7f8fb;padding:22px 28px;border-top:1px solid #e6e9ef;">
+      <div style="font:14px/1.6 Arial,sans-serif;color:#566074;">Central Workshop, Kakatiya Institute of Technology &amp; Science, Warangal – 506015, Telangana, India</div>
+      <div style="margin-top:8px;font:12px Arial,sans-serif;color:#8b94a5;">© 2026 Force Racing India.</div>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}
+
+function buildSponsorEmailHtml(record) {
+  const row = (label, val, extraStyle = '') =>
+    `<tr><td style="padding:11px 16px 11px 0;border-bottom:1px solid #e6e9ef;width:40%;font:600 14px/1.45 Arial,sans-serif;color:#566074;vertical-align:top;">${escHtml(label)}</td><td style="padding:11px 0;border-bottom:1px solid #e6e9ef;font:15px/1.5 Arial,sans-serif;color:#1b2230;vertical-align:top;${extraStyle}">${escHtml(val)}</td></tr>`;
+  const orgRaw = sanitizeSingleLine(record.organization || '');
+  const parts = orgRaw.split(/\s*[·|,/\-]+\s*/).map(p => p.trim()).filter(Boolean);
+  const company = parts[0] || orgRaw || 'N/A';
+  const designation = parts[1] || '';
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"></head>
+<body style="margin:0;padding:0;background:#f2f4f8;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Partnership enquiry acknowledged. Reference ID: ${escHtml(record.reference)}.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8;padding:24px 12px;">
+<tr><td align="center">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;">
+    <tr><td style="background:#090b10;padding:22px 28px;border-bottom:4px solid #d6001c;">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td style="padding-right:14px;"><img src="https://force-racing.force-racing.workers.dev/assets/original/favicon.png" width="52" height="52" alt="Force Racing logo" style="display:block;border:0;border-radius:8px;background:#fff;"></td>
+        <td>
+          <div style="font:700 22px Arial,sans-serif;letter-spacing:1px;color:#ffffff;">FORCE RACING</div>
+          <div style="font:13px Arial,sans-serif;letter-spacing:3px;color:#c2c9d6;">KITS WARANGAL</div>
+        </td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="padding:32px 28px 8px;">
+      <h1 style="margin:0 0 12px;font:700 24px/1.25 Arial,sans-serif;color:#090b10;">Partnership Enquiry Acknowledgement</h1>
+      <div style="font:16px/1.65 Arial,sans-serif;color:#2b3240;">Dear ${escHtml(record.name)},<br><br>Thank you for expressing interest in partnering with <strong>Force Racing</strong>, the official Formula Student team of Kakatiya Institute of Technology &amp; Science, Warangal.<br><br>Our Sponsorship &amp; Corporate Relations leadership has logged your enquiry and will follow up shortly with our official partnership dossier and proposed next steps.</div>
+    </td></tr>
+    <tr><td style="padding:20px 28px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #d6001c;border-radius:8px;">
+        <tr><td style="padding:16px 18px;">
+          <div style="font:700 11px Arial,sans-serif;letter-spacing:1.8px;color:#d6001c;text-transform:uppercase;">Enquiry Reference ID</div>
+          <div style="margin-top:4px;font:700 22px 'Courier New',monospace;letter-spacing:1.5px;color:#090b10;">${escHtml(record.reference)}</div>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:0 28px 28px;">
+      <h2 style="margin:8px 0 10px;font:700 17px Arial,sans-serif;color:#090b10;">Enquiry Summary</h2>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${row('Contact person', record.name)}
+        ${row('Company / Organisation', company)}
+        ${designation ? row('Designation', designation) : ''}
+        ${row('Email', record.email)}
+        ${row('Phone', record.phone)}
+        ${row('Partnership tier', record.tier || 'General')}
+        ${row('Partnership details', record.message, 'white-space:pre-wrap;')}
+      </table>
+      <p style="margin:20px 0 0;font:15px/1.6 Arial,sans-serif;color:#2b3240;">Please quote your reference ID in any correspondence with our team.<br><br>Warm regards,<br><strong>Sponsorship &amp; Corporate Relations</strong><br>Force Racing, KITS Warangal</p>
+    </td></tr>
+    <tr><td style="background:#f7f8fb;padding:20px 28px;border-top:1px solid #e6e9ef;">
+      <div style="font:13.5px/1.6 Arial,sans-serif;color:#566074;">Central Workshop, Kakatiya Institute of Technology &amp; Science, Warangal – 506015, Telangana, India</div>
+      <div style="margin-top:8px;font:12px Arial,sans-serif;color:#8b94a5;">© 2026 Force Racing India.</div>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}
+
+function buildContactEmailHtml(record) {
+  const row = (label, val, extraStyle = '') =>
+    `<tr><td style="padding:12px 16px 12px 0;border-bottom:1px solid #e6e9ef;width:40%;font:600 14px/1.45 Arial,sans-serif;color:#566074;vertical-align:top;">${escHtml(label)}</td><td style="padding:12px 0;border-bottom:1px solid #e6e9ef;font:15px/1.5 Arial,sans-serif;color:#1b2230;vertical-align:top;${extraStyle}">${escHtml(val)}</td></tr>`;
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"></head>
+<body style="margin:0;padding:0;background:#f2f4f8;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Message received. Your reference ID is ${escHtml(record.reference)}.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8;padding:24px 12px;">
+<tr><td align="center">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;">
+    <tr><td style="background:#090b10;padding:22px 28px;border-bottom:4px solid #d6001c;">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td style="padding-right:14px;"><img src="https://force-racing.force-racing.workers.dev/assets/original/favicon.png" width="52" height="52" alt="Force Racing logo" style="display:block;border:0;border-radius:8px;background:#fff;"></td>
+        <td>
+          <div style="font:700 22px Arial,sans-serif;letter-spacing:1px;color:#ffffff;">FORCE RACING</div>
+          <div style="font:13px Arial,sans-serif;letter-spacing:3px;color:#c2c9d6;">KITS WARANGAL</div>
+        </td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="padding:32px 28px 8px;">
+      <h1 style="margin:0 0 12px;font:700 26px/1.25 Arial,sans-serif;color:#090b10;">Message received</h1>
+      <div style="font:16px/1.6 Arial,sans-serif;color:#2b3240;">Dear ${escHtml(record.name)},<br><br>Thank you for reaching out to Force Racing. We have received your message and will respond as soon as possible, typically within 2 to 3 working days.</div>
+    </td></tr>
+    <tr><td style="padding:20px 28px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff3f4;border:2px solid #d6001c;border-radius:10px;">
+        <tr><td align="center" style="padding:18px 12px;">
+          <div style="font:700 12px Arial,sans-serif;letter-spacing:2px;color:#d6001c;text-transform:uppercase;">Your reference ID</div>
+          <div style="margin-top:6px;font:700 26px 'Courier New',monospace;letter-spacing:2px;color:#090b10;">${escHtml(record.reference)}</div>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:0 28px 28px;">
+      <h2 style="margin:8px 0 10px;font:700 18px Arial,sans-serif;color:#090b10;">Submission summary</h2>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${row('Name', record.name)}
+        ${row('Email', record.email)}
+        ${record.phone ? row('Phone', record.phone) : ''}
+        ${(record.organization || record.tier) ? row('Subject', record.organization || record.tier) : ''}
+        ${row('Message', record.message, 'white-space:pre-wrap;')}
+      </table>
+      <p style="margin:20px 0 0;font:15px/1.6 Arial,sans-serif;color:#2b3240;">Please quote your reference ID in any correspondence with us.</p>
+    </td></tr>
+    <tr><td style="background:#f7f8fb;padding:22px 28px;border-top:1px solid #e6e9ef;">
+      <div style="font:14px/1.6 Arial,sans-serif;color:#566074;">Central Workshop, Kakatiya Institute of Technology &amp; Science, Warangal – 506015, Telangana, India</div>
+      <div style="margin-top:8px;font:12px Arial,sans-serif;color:#8b94a5;">© 2026 Force Racing India.</div>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}
+
 export async function store(env, record, payloadHash) {
   const id = crypto.randomUUID(), time = now();
-  const prefix = record.type === 'registration' ? 'FR26-SIM-' : record.type === 'recruitment' ? 'FR26-REC-' : record.type === 'sponsor' ? 'FR26-SPN-' : 'FR-';
-  const reference = prefix + random().slice(0, 8).toUpperCase();
+  const prefix = record.type === 'registration' ? 'FR26-SIM-' : record.type === 'recruitment' ? 'FR-REC-2026-' : (record.type === 'sponsor' || record.type === 'donate') ? 'FR-SPN-2026-' : record.type === 'contact' ? 'FR-CNT-2026-' : 'FR-';
+  const reference = prefix + random().slice(0, (record.type === 'recruitment' || record.type === 'sponsor' || record.type === 'donate' || record.type === 'contact') ? 6 : 8).toUpperCase();
   const dbType = record.type === 'recruitment' ? 'contact' : record.type;
 
+  const recInfo = record.type === 'recruitment' ? buildForceRacingId(record, reference) : null;
   let answersJson = null;
-  if (record.screenshotBase64 || record.tier) {
+  if (record.screenshotBase64 || record.tier || recInfo) {
     const existingAnswers = (typeof record.answers === 'object' && record.answers !== null) ? record.answers : {};
-    answersJson = JSON.stringify({ ...existingAnswers, screenshotBase64: record.screenshotBase64 || '', tier: record.tier || '' });
+    answersJson = JSON.stringify({
+      ...existingAnswers,
+      screenshotBase64: record.screenshotBase64 || '',
+      tier: record.tier || '',
+      ...(recInfo ? {
+        forceRacingId: recInfo.forceRacingId,
+        rollNo: recInfo.rollNo,
+        branch: recInfo.branch,
+        year: recInfo.year,
+        role: recInfo.role
+      } : {})
+    });
   } else if (record.answers) {
     answersJson = JSON.stringify(record.answers);
   }
@@ -97,11 +339,36 @@ export async function store(env, record, payloadHash) {
   ]);
   const saved = await existing(env, record.source, record.key, payloadHash);
   if (!saved) throw new HttpError(503, 'The submission could not be saved. Please retry with the same request key.');
-  return { ...record, ...saved };
+  return { ...record, ...saved, type: record.type, ...(recInfo ? { recInfo } : {}) };
+}
+
+async function sendViaResend(env, to, subject, html, text) {
+  if (!env.RESEND_API_KEY || !to) return false;
+  try {
+    const fetcher = env.__fetch || fetch;
+    const res = await fetcher('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: env.EMAIL_FROM || 'Force Racing <onboarding@resend.dev>',
+        to: [to],
+        subject,
+        html,
+        text
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    return Boolean(res && res.ok);
+  } catch {
+    return false;
+  }
 }
 
 export async function forwardToGoogleSheets(env, record) {
-  const url = env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycbyD9CNFpiQo41pQn1KARMFg1G03iMlkfumR6hFYWBZpCDDAahlCFej90HHjMrojlwtw/exec';
+  const url = env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycby_SUGD_DUlRus8vwu0opZ328vmvMI1tD4-Cu0HASQ5T5UWe4lCnnwVCvW8dJ1hn4re/exec';
   if (!url) return;
   try {
     const config = await settings(env);
@@ -114,15 +381,17 @@ export async function forwardToGoogleSheets(env, record) {
 
     const safeOrganization = sanitizeSingleLine(record.organization);
     const safeReference = sanitizeSingleLine(record.reference);
+    const recInfo = record.type === 'recruitment' ? (record.recInfo || buildForceRacingId(record, safeReference)) : null;
     const payload = {
       action: 'submit',
       eventSheet,
       type: sanitizeSingleLine(record.type),
       reference: safeReference,
       id: safeReference,
+      forceRacingId: recInfo ? recInfo.forceRacingId : '',
       name: sanitizeSingleLine(record.name),
       companyName: safeOrganization,
-      rollNumber: safeOrganization,
+      rollNumber: recInfo ? recInfo.rollNo : safeOrganization,
       email: sanitizeSingleLine(record.email),
       phone: sanitizeSingleLine(record.phone),
       tier: sanitizeSingleLine(record.tier),
@@ -130,8 +399,31 @@ export async function forwardToGoogleSheets(env, record) {
       screenshotBase64: record.screenshotBase64 || '',
       timestamp: record.submitted_at || new Date().toISOString(),
       sendEmail: true,
-      recipientEmail: sanitizeSingleLine(config.contact?.email) || 'team.force.racing.kitsw@gmail.com'
+      recipientEmail: (record.type === 'recruitment' || record.type === 'sponsor' || record.type === 'donate' || record.type === 'contact')
+        ? sanitizeSingleLine(record.email)
+        : (sanitizeSingleLine(config.contact?.email) || 'team.force.racing.kitsw@gmail.com'),
+      ...(recInfo ? {
+        subject: `Application received — ${recInfo.forceRacingId} | Force Racing`,
+        htmlBody: buildRecruitmentEmailHtml(record, recInfo)
+      } : (record.type === 'sponsor' || record.type === 'donate') ? {
+        subject: `Partnership Enquiry Acknowledgement — ${safeReference} | Force Racing`,
+        htmlBody: buildSponsorEmailHtml(record)
+      } : record.type === 'contact' ? {
+        subject: `Message received — ${safeReference} | Force Racing`,
+        htmlBody: buildContactEmailHtml(record)
+      } : {})
     };
+
+    if (env.RESEND_API_KEY && payload.recipientEmail && payload.htmlBody) {
+      const sent = await sendViaResend(
+        env,
+        payload.recipientEmail,
+        payload.subject || 'Force Racing Notification',
+        payload.htmlBody,
+        payload.message || payload.subject || ''
+      );
+      if (sent) payload.sendEmail = false;
+    }
 
     const fetcher = env.__fetch || fetch;
     await fetcher(url, {
@@ -143,9 +435,46 @@ export async function forwardToGoogleSheets(env, record) {
   } catch (err) {}
 }
 
+async function forwardToN8n(env, record) {
+  const url = String(env.N8N_WEBHOOK_URL || '').trim();
+  if (!url) return;
+  try {
+    const digits = String(record.phone || '').replace(/\D/g, '');
+    const whatsappPhone = digits.length === 10 ? `91${digits}` : digits;
+    const headers = { 'Content-Type': 'application/json' };
+    if (env.N8N_WEBHOOK_SECRET) headers['X-Force-Webhook-Secret'] = String(env.N8N_WEBHOOK_SECRET);
+    const fetcher = env.__fetch || fetch;
+    await fetcher(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        event: 'submission.created',
+        id: record.id,
+        reference: record.reference,
+        type: record.type,
+        source: record.source || 'website',
+        name: record.name || '',
+        email: record.email || '',
+        phone: record.phone || '',
+        whatsappPhone,
+        whatsappUrl: buildWhatsAppLeadLink(record),
+        organization: record.organization || '',
+        tier: record.tier || '',
+        year: record.year || '',
+        message: record.message || '',
+        recInfo: record.recInfo || null,
+        createdAt: new Date().toISOString()
+      }),
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch {}
+}
+
 function receipt(record, ctx, env) {
   background(ctx, deliverDue(env, record.id));
+  background(ctx, dispatchToOwnBot(env, record));
   background(ctx, forwardToGoogleSheets(env, record));
+  background(ctx, forwardToN8n(env, record));
   const messages = {
     recruitment: 'Application transmitted.',
     sponsor: 'Partnership enquiry received.',

@@ -1,20 +1,35 @@
 /* Public forms: same-origin API with Google Apps Script fallback. No API secrets. */
 (() => {
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyD9CNFpiQo41pQn1KARMFg1G03iMlkfumR6hFYWBZpCDDAahlCFej90HHjMrojlwtw/exec';
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby_SUGD_DUlRus8vwu0opZ328vmvMI1tD4-Cu0HASQ5T5UWe4lCnnwVCvW8dJ1hn4re/exec';
   const forms = [...document.querySelectorAll('[data-form]')];
   const states = new Map(forms.map(form => [form, { enabled: true, busy: false, key: null, token: '', widget: null }]));
+  const statusTimers = new WeakMap();
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-  const status = (form, message, state = '', focus = false) => {
+  const status = (form, message, state = '', focus = false, autoHideMs = 0) => {
     const el = form.querySelector('.form-status');
     if (!el) return;
+    const prevTimer = statusTimers.get(form);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      statusTimers.delete(form);
+    }
+    el.hidden = !message;
     el.innerHTML = message;
     el.dataset.state = state;
     if (focus) el.focus();
+    if (autoHideMs > 0) {
+      statusTimers.set(form, setTimeout(() => {
+        el.replaceChildren();
+        el.hidden = true;
+        delete el.dataset.state;
+        statusTimers.delete(form);
+      }, autoHideMs));
+    }
   };
 
-  const fields = form => ['name', 'email', 'phone', 'organization', 'message', 'tier', 'screenshot', 'consent'].map(name => form.elements.namedItem(name));
+  const fields = form => ['name', 'email', 'phone', 'organization', 'year', 'message', 'tier', 'screenshot', 'consent'].map(name => form.elements.namedItem(name));
 
   function clearErrors(form) {
     fields(form).forEach(field => {
@@ -44,7 +59,7 @@
       field.setAttribute('aria-invalid', 'true');
       const hint = document.getElementById(`${field.id}-error`);
       if (hint) {
-        hint.textContent = `Error: ${message}`;
+        hint.textContent = message;
         hint.hidden = false;
       }
       errors.push({ field, message });
@@ -61,7 +76,7 @@
     };
 
     if (type === 'registration') {
-      check('name', 'Enter your name.', !value('name'));
+      check('name', 'Enter your full name.', !value('name'));
       check('organization', 'Enter your college, institution or roll number.', !value('organization'));
       check('email', 'Enter a valid email address.', !value('email') || (form.elements.email && form.elements.email.validity.typeMismatch) || value('email').length > 200);
       check('phone', 'Enter your 10-digit mobile number.', !validPhone(value('phone')));
@@ -70,7 +85,8 @@
       check('consent', 'Please agree to the event registration terms.', form.elements.consent && !form.elements.consent.checked);
     } else if (type === 'recruitment') {
       check('name', 'Enter your full name.', !value('name'));
-      check('organization', 'Enter your Roll No, Branch and Year.', !value('organization'));
+      check('organization', 'Enter your Roll No and Branch.', !value('organization'));
+      if (form.elements.namedItem('year')) check('year', 'Select your current year.', !value('year'));
       check('email', 'Enter a valid email address.', !value('email') || (form.elements.email && form.elements.email.validity.typeMismatch) || value('email').length > 200);
       check('phone', 'Enter your 10-digit mobile number.', !validPhone(value('phone')));
       check('tier', 'Please select your preferred division.', !value('tier'));
@@ -84,7 +100,7 @@
       check('message', 'Please describe your partnership scope and objectives.', !value('message'));
       check('consent', 'Please agree to the partnership correspondence terms.', form.elements.consent && !form.elements.consent.checked);
     } else {
-      check('name', 'Enter your name.', !value('name'));
+      check('name', 'Enter your full name.', !value('name'));
       check('email', 'Enter a valid email address.', !value('email') || (form.elements.email && form.elements.email.validity.typeMismatch) || value('email').length > 200);
       check('phone', 'Enter your 10-digit mobile number.', !validPhone(value('phone')));
       check('message', 'Enter a message for the team.', !value('message'));
@@ -92,34 +108,15 @@
     }
 
     if (!errors.length) return true;
-    if (form.dataset.form === 'registration') {
-      // On on-site registration form remove the red dialog box completely
-      const summary = form.querySelector('.error-summary');
-      if (summary) {
-        summary.hidden = true;
-        summary.style.display = 'none';
-        summary.replaceChildren();
-      }
-      if (errors[0] && errors[0].field) {
-        errors[0].field.focus();
-        try { errors[0].field.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e) {}
-      }
-      return false;
-    }
     const summary = form.querySelector('.error-summary');
     if (summary) {
-      const title = document.createElement('p');
-      title.textContent = `Please fix ${errors.length === 1 ? 'this field' : 'these fields'} before sending:`;
-      const list = document.createElement('ul');
-      errors.forEach(({field, message}) => {
-        const li = document.createElement('li');
-        const link = document.createElement('a');
-        link.href = `#${field.id}`;
-        link.textContent = message;
-        link.addEventListener('click', e => { e.preventDefault(); field.focus(); });
-        li.append(link); list.append(li);
-      });
-      summary.append(title, list); summary.hidden = false; summary.focus();
+      summary.hidden = true;
+      summary.style.display = 'none';
+      summary.replaceChildren();
+    }
+    if (errors[0] && errors[0].field) {
+      errors[0].field.focus();
+      try { errors[0].field.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e) {}
     }
     return false;
   }
@@ -142,7 +139,7 @@
 
       if (!state.key) state.key = crypto.randomUUID();
       const payload = Object.fromEntries(
-        ['name', 'email', 'phone', 'organization', 'message', 'website', 'tier']
+        ['name', 'email', 'phone', 'organization', 'year', 'message', 'website', 'tier']
           .filter(name => form.elements.namedItem(name))
           .map(name => [name, form.elements.namedItem(name).value.trim()])
       );
@@ -225,10 +222,11 @@
             : `A confirmation email has been queued for <strong>${safeEmail}</strong>. Your trackside credential is ready below.`;
           status(form, `<strong>🏁 ON-SPOT REGISTRATION CONFIRMED!</strong><br>Your Official Pilot Pass: <span style="font-family:monospace;font-size:1.3rem;color:#00f0ff;font-weight:900;">${safeRef}</span><br>${emailMsg}<div style="margin-top:12px;"><a class="btn" href="${verifyLink}" style="display:inline-block;background:#00f0ff;color:#000;font-weight:800;padding:10px 18px;border-radius:4px;text-decoration:none;">Open Pass Checker &amp; Trackside Pass &rarr;</a></div>`, 'success', true);
         } else if (form.dataset.form === 'recruitment') {
-          status(form, 'Application transmitted.', 'success');
+          status(form, 'Application transmitted.', 'success', false, 1000);
         } else {
           const summaryMsg = safeMessage || 'Your enquiry has been received. The Force Racing management team will follow up promptly.';
-          status(form, `${summaryMsg} Reference: <strong>${safeRef}</strong>.`, 'success', true);
+          const autoHideMs = ['sponsor', 'donate', 'contact'].includes(form.dataset.form) ? 1000 : 0;
+          status(form, `${summaryMsg} Reference: <strong>${safeRef}</strong>.`, 'success', true, autoHideMs);
         }
       } else if (apiError) {
         status(form, escapeHtml(apiError), 'error', true);
@@ -276,6 +274,45 @@
       formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
+
+  function getSubsystemSlug(val) {
+    const v = String(val || '').toLowerCase();
+    if (v.includes('powertrain') || v.includes('engine')) return 'powertrain';
+    if (v.includes('aero') || v.includes('chassis')) return 'aero';
+    if (v.includes('dynamics') || v.includes('suspension')) return 'dynamics';
+    if (v.includes('telemetry') || v.includes('electronics') || v.includes('daq')) return 'telemetry';
+    if (v.includes('pr') || v.includes('media')) return 'pr';
+    return '';
+  }
+
+  window.selectRecruitmentSubsystem = function(division) {
+    const formSection = document.getElementById('recruitment-form');
+    if (!formSection) return;
+    formSection.style.display = '';
+    formSection.hidden = false;
+    const select = document.getElementById('recruitment-subsystem');
+    if (select && division) {
+      const match = [...select.options].find(opt =>
+        opt.value === division || getSubsystemSlug(opt.value) === getSubsystemSlug(division)
+      );
+      if (match) select.value = match.value;
+    }
+    const slug = getSubsystemSlug((select && select.value) || division);
+    if (slug) formSection.dataset.subsystemTheme = slug;
+    else delete formSection.dataset.subsystemTheme;
+    formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const recruitmentSelect = document.getElementById('recruitment-subsystem');
+  if (recruitmentSelect) {
+    recruitmentSelect.addEventListener('change', () => {
+      const formSection = document.getElementById('recruitment-form');
+      if (!formSection) return;
+      const slug = getSubsystemSlug(recruitmentSelect.value);
+      if (slug) formSection.dataset.subsystemTheme = slug;
+      else delete formSection.dataset.subsystemTheme;
+    });
+  }
 
   // The proposal form stays closed until the visitor actively selects a tier.
   // (Previously a stale #sponsor hash re-opened it on every reload.)

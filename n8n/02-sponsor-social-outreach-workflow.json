@@ -1,0 +1,77 @@
+{
+  "name": "Force Racing — 02 Sponsor Outreach Pipeline (Email + LinkedIn + Follow-ups)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "30 4 * * *" }]
+        }
+      },
+      "id": "daily-trigger",
+      "name": "Daily 10:00 IST Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "documentId": { "value": "={{ $env.SPONSOR_SHEET_ID }}" },
+        "sheetName": { "value": "SponsorLeads" },
+        "filtersUI": {
+          "values": [{ "lookupColumn": "Status", "lookupValue": "Pending" }]
+        }
+      },
+      "id": "read-sponsors",
+      "name": "Read Pending Sponsors",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "team.force.racing.kitsw@gmail.com",
+        "toEmail": "={{ $json.Email }}",
+        "subject": "=Partnership Proposal: Force Racing (KITS Warangal) — SUPRA SAEINDIA 2027",
+        "html": "=<p>Hello {{ $json.ContactName || 'Team' }},</p><p>Force Racing (KITS Warangal, est. 2009) is building FR 27 for SUPRA SAEINDIA 2027. We would love to partner with <strong>{{ $json.Company }}</strong> under our {{ $json.TargetTier || 'Championship' }} sponsorship tier.</p><p>Reply to this email or reach us at +91 80083 91525 to review our sponsorship dossier.</p>"
+      },
+      "id": "send-sponsor-email",
+      "name": "Send Sponsor Pitch Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [700, 220]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": { "value": "={{ $env.SPONSOR_SHEET_ID }}" },
+        "sheetName": { "value": "SponsorLeads" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $json.Email }}",
+            "Status": "Contacted",
+            "LastContacted": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": ["Email"]
+        }
+      },
+      "id": "mark-contacted",
+      "name": "Mark Sponsor Contacted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [940, 220]
+    }
+  ],
+  "connections": {
+    "Daily 10:00 IST Trigger": {
+      "main": [[{ "node": "Read Pending Sponsors", "type": "main", "index": 0 }]]
+    },
+    "Read Pending Sponsors": {
+      "main": [[{ "node": "Send Sponsor Pitch Email", "type": "main", "index": 0 }]]
+    },
+    "Send Sponsor Pitch Email": {
+      "main": [[{ "node": "Mark Sponsor Contacted", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

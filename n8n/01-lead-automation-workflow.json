@@ -1,0 +1,115 @@
+{
+  "name": "Force Racing — 01 Instant Lead Automation (Force Racing Bot + Email + Direct WhatsApp)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "force-racing-lead",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-lead",
+      "name": "Website Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const headers = $input.first().json.headers || {};\nconst expected = $env.N8N_WEBHOOK_SECRET || '';\nif (expected && headers['x-force-webhook-secret'] !== expected) {\n  throw new Error('Unauthorized webhook secret');\n}\nconst b = $input.first().json.body || $input.first().json;\nconst digits = String(b.whatsappPhone || b.phone || '').replace(/\\D/g, '');\nconst waNumber = digits.length === 10 ? `91${digits}` : digits;\nconst typeLabel = b.type === 'recruitment' ? 'Recruitment' : (b.type === 'sponsor' || b.type === 'donate') ? 'Sponsorship' : 'Contact';\nconst subject = `[Force Racing] ${typeLabel} Received (${b.reference || 'N/A'})`;\nconst htmlBody = `\n  <div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:20px;border:1px solid #e2e8f0;\">\n    <h2 style=\"color:#d6001c;margin-top:0;\">FORCE RACING · KITS WARANGAL</h2>\n    <p>Hi <strong>${b.name || 'there'}</strong>,</p>\n    <p>We received your <strong>${typeLabel}</strong> submission.</p>\n    <p><strong>Reference:</strong> ${b.reference || 'N/A'}<br>\n    ${b.tier ? `<strong>Tier / Subsystem:</strong> ${b.tier}<br>` : ''}\n    ${b.organization ? `<strong>Organisation:</strong> ${b.organization}<br>` : ''}</p>\n    <p>Our team will follow up shortly. Join our WhatsApp community for live updates:<br>\n    <a href=\"https://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn\">Join Force Racing WhatsApp Community</a></p>\n  </div>\n`;\nconst frBotText = [\n  `🏎️ **n8n Dispatch (${typeLabel})**`,\n  `• **Ref:** ${b.reference || 'N/A'}`,\n  `• **Name:** ${b.name || '-'}`,\n  `• **Email:** ${b.email || '-'}`,\n  `• **Phone:** ${b.phone || '-'}`,\n  b.organization ? `• **Org:** ${b.organization}` : '',\n  b.tier ? `• **Tier/Role:** ${b.tier}` : '',\n  `• **Status:** Email + Direct WhatsApp queued`\n].filter(Boolean).join('\\n');\nreturn [{ json: { ...b, waNumber, typeLabel, subject, htmlBody, frBotText } }];"
+      },
+      "id": "normalize-lead",
+      "name": "Verify Secret & Format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://force-racing.force-racing.workers.dev/api/bot/notify",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Force-Webhook-Secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"title\": \"Force Racing Bot\",\n  \"text\": {{ JSON.stringify($json.frBotText) }}\n}"
+      },
+      "id": "force-racing-bot-alert",
+      "name": "Force Racing Bot Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 120]
+    },
+    {
+      "parameters": {
+        "fromEmail": "team.force.racing.kitsw@gmail.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.htmlBody }}"
+      },
+      "id": "email-dispatch",
+      "name": "Email Applicant",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.waNumber }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "has-phone",
+      "name": "Has WhatsApp Number?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WHATSAPP_PHONE_NUMBER_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $json.waNumber }}\",\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": \"force_racing_ack\",\n    \"language\": { \"code\": \"en\" },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": [\n          { \"type\": \"text\", \"text\": \"{{ $json.name }}\" },\n          { \"type\": \"text\", \"text\": \"{{ $json.typeLabel }}\" },\n          { \"type\": \"text\", \"text\": \"{{ $json.reference }}\" }\n        ]\n      }\n    ]\n  }\n}"
+      },
+      "id": "whatsapp-cloud",
+      "name": "Direct WhatsApp Dispatch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 460]
+    }
+  ],
+  "connections": {
+    "Website Lead Webhook": {
+      "main": [[{ "node": "Verify Secret & Format", "type": "main", "index": 0 }]]
+    },
+    "Verify Secret & Format": {
+      "main": [
+        [
+          { "node": "Force Racing Bot Alert", "type": "main", "index": 0 },
+          { "node": "Email Applicant", "type": "main", "index": 0 },
+          { "node": "Has WhatsApp Number?", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Has WhatsApp Number?": {
+      "main": [[{ "node": "Direct WhatsApp Dispatch", "type": "main", "index": 0 }], []]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
