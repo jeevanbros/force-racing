@@ -442,6 +442,16 @@ a.partner:hover { transform: translateY(-2px); border-color: var(--gp-accent); }
 .field select[aria-invalid="true"] {
   border-color: #ff3b3b !important;
 }
+.form-grid .field:has(select) {
+  grid-column: 1 / -1;
+}
+.field-select,
+.field select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+}
 [data-theme="light"] .field input[aria-invalid="true"],
 [data-theme="light"] .field textarea[aria-invalid="true"],
 [data-theme="light"] .field select[aria-invalid="true"] {
