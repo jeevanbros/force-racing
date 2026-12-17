@@ -248,8 +248,19 @@ p b {
 
 /* Floating Subsystem & Partnership Tier Hover */
 .tier-card {
+  min-width: 0;
+  overflow-wrap: break-word;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
   transition: transform .35s cubic-bezier(.22, .8, .24, 1), box-shadow .35s cubic-bezier(.22, .8, .24, 1), border-color .35s;
+}
+.tier-card h3 {
+  white-space: normal;
+  font-size: clamp(1.2rem, 1.5vw, 1.45rem);
+  line-height: 1.15;
+}
+.tier-card p {
+  font-size: 0.9375rem;
+  line-height: 1.55;
 }
 html .tier-card:hover,
 html .tier-card:focus-within,
