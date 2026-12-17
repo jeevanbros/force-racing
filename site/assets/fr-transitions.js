@@ -73,19 +73,21 @@
   });
   const io = new IntersectionObserver((entries) => {
     entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
-  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+  }, { threshold: 0.01, rootMargin: '0px 0px 80px 0px' });
   d.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
 
-  // ---- 6. "Next page" strip before the footer, so the site flows page to page ----
+  // ---- 6. Subtle "Back to top" strip before the footer (avoids duplicating nav links) ----
   const footer = d.querySelector('footer');
-  if (footer && here > -1 && order.length > 1) {
-    const nextIdx = (here + 1) % order.length;
-    if (nextIdx !== 0) {                                   // no strip on the last page
-      const a = d.createElement('a');
-      a.className = 'fr-next'; a.href = navLinks[nextIdx].href; a.setAttribute('data-reveal', '');
-      a.innerHTML = `<span><small>Next</small><strong>${navLinks[nextIdx].textContent.trim()}</strong></span><span class="fr-arrow" aria-hidden="true">→</span>`;
-      footer.before(a);
-    }
+  if (footer) {
+    const a = d.createElement('a');
+    a.className = 'fr-next fr-back-top';
+    a.href = '#top';
+    a.innerHTML = '<span><small>End of page</small><strong>Back to top</strong></span><span class="fr-arrow" aria-hidden="true">↑</span>';
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    });
+    footer.before(a);
   }
 
   // ---- 7. Countdown tick animation (adds a small pulse each second) ----

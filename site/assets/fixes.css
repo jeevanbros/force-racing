@@ -448,6 +448,10 @@ a.partner:hover { transform: translateY(-2px); border-color: var(--gp-accent); }
   border-color: #d90429 !important;
 }
 
+.support-quicknav {
+  margin-bottom: 1.5rem;
+}
+
 /* Below-Hero Supra 2027 Countdown Strip */
 .hero-countdown-strip {
   border-bottom: 1px solid var(--gp-line);
