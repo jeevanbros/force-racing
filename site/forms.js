@@ -297,22 +297,9 @@
       );
       if (match) select.value = match.value;
     }
-    const slug = getSubsystemSlug((select && select.value) || division);
-    if (slug) formSection.dataset.subsystemTheme = slug;
-    else delete formSection.dataset.subsystemTheme;
+    delete formSection.dataset.subsystemTheme;
     formSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-
-  const recruitmentSelect = document.getElementById('recruitment-subsystem');
-  if (recruitmentSelect) {
-    recruitmentSelect.addEventListener('change', () => {
-      const formSection = document.getElementById('recruitment-form');
-      if (!formSection) return;
-      const slug = getSubsystemSlug(recruitmentSelect.value);
-      if (slug) formSection.dataset.subsystemTheme = slug;
-      else delete formSection.dataset.subsystemTheme;
-    });
-  }
 
   // The proposal form stays closed until the visitor actively selects a tier.
   // (Previously a stale #sponsor hash re-opened it on every reload.)

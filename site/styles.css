@@ -613,6 +613,126 @@
   box-shadow: 0 0 18px rgba(205,127,50,0.5);
 }
 
+#sponsor[data-tier-theme="custom"] .telemetry-form {
+  border: 2px solid #00e5ff;
+  background: radial-gradient(ellipse at top, rgba(0,229,255,0.12) 0%, #111524 70%);
+  box-shadow: 0 0 28px rgba(0,229,255,0.28);
+}
+#sponsor[data-tier-theme="custom"] .field-code { color: #00e5ff; }
+#sponsor[data-tier-theme="custom"] .race-btn {
+  background: linear-gradient(90deg, #00e5ff, #0284c7);
+  color: #041019;
+  box-shadow: 0 0 20px rgba(0,229,255,0.5);
+}
+
+/* Dynamic Subsystem Colors (Recruitment & Sponsor Support) */
+.subsystem-card {
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  --sub-color: #ff5a1f;
+  --sub-glow: rgba(255, 90, 31, 0.35);
+  --sub-bg: rgba(255, 90, 31, 0.12);
+}
+.subsystem-card[data-subsystem="powertrain"],
+.support-line[data-subsystem="powertrain"] {
+  --sub-color: #ff5a1f;
+  --sub-glow: rgba(255, 90, 31, 0.38);
+  --sub-bg: rgba(255, 90, 31, 0.14);
+}
+.subsystem-card[data-subsystem="aero"],
+.support-line[data-subsystem="aero"] {
+  --sub-color: #00e5ff;
+  --sub-glow: rgba(0, 229, 255, 0.34);
+  --sub-bg: rgba(0, 229, 255, 0.12);
+}
+.subsystem-card[data-subsystem="dynamics"],
+.support-line[data-subsystem="dynamics"] {
+  --sub-color: #22c55e;
+  --sub-glow: rgba(34, 197, 94, 0.34);
+  --sub-bg: rgba(34, 197, 94, 0.12);
+}
+.subsystem-card[data-subsystem="telemetry"],
+.support-line[data-subsystem="telemetry"] {
+  --sub-color: #a855f7;
+  --sub-glow: rgba(168, 85, 247, 0.38);
+  --sub-bg: rgba(168, 85, 247, 0.14);
+}
+
+.subsystem-card {
+  border-top: 2px solid var(--sub-color);
+  background: radial-gradient(ellipse at top left, var(--sub-bg) 0%, transparent 65%), var(--gp-surface, #111524);
+}
+.subsystem-card .tier-badge {
+  color: var(--sub-color);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.subsystem-card .tier-badge::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sub-color);
+  box-shadow: 0 0 10px var(--sub-color), 0 0 18px var(--sub-glow);
+  flex-shrink: 0;
+}
+.subsystem-card:hover,
+.subsystem-card:focus-within {
+  border-color: var(--sub-color) !important;
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.5), 0 0 26px var(--sub-glow) !important;
+}
+.subsystem-card:hover h3,
+.subsystem-card:focus-within h3 {
+  color: var(--sub-color);
+}
+
+.support-line[data-subsystem] {
+  border-top: 2px solid var(--sub-color);
+  padding-top: 1.1rem;
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+.support-line[data-subsystem] span {
+  color: var(--sub-color);
+  text-shadow: 0 0 14px var(--sub-glow);
+}
+.support-line[data-subsystem]:hover {
+  transform: translateY(-4px);
+}
+
+[data-theme="light"] .subsystem-card[data-subsystem="powertrain"],
+[data-theme="light"] .support-line[data-subsystem="powertrain"] {
+  --sub-color: #c2410c;
+  --sub-glow: rgba(194, 65, 12, 0.22);
+  --sub-bg: rgba(234, 88, 12, 0.08);
+}
+[data-theme="light"] .subsystem-card[data-subsystem="aero"],
+[data-theme="light"] .support-line[data-subsystem="aero"] {
+  --sub-color: #0284c7;
+  --sub-glow: rgba(2, 132, 199, 0.22);
+  --sub-bg: rgba(2, 132, 199, 0.08);
+}
+[data-theme="light"] .subsystem-card[data-subsystem="dynamics"],
+[data-theme="light"] .support-line[data-subsystem="dynamics"] {
+  --sub-color: #15803d;
+  --sub-glow: rgba(21, 128, 61, 0.22);
+  --sub-bg: rgba(22, 163, 74, 0.08);
+}
+[data-theme="light"] .subsystem-card[data-subsystem="telemetry"],
+[data-theme="light"] .support-line[data-subsystem="telemetry"] {
+  --sub-color: #7e22ce;
+  --sub-glow: rgba(126, 34, 206, 0.22);
+  --sub-bg: rgba(147, 51, 234, 0.08);
+}
+[data-theme="light"] .subsystem-card {
+  background: radial-gradient(ellipse at top left, var(--sub-bg) 0%, #ffffff 70%);
+}
+[data-theme="light"] .support-line[data-subsystem] span {
+  text-shadow: none;
+}
+
 @keyframes vipPulse {
   0% { box-shadow: 0 0 25px rgba(255,24,1,0.3); }
   100% { box-shadow: 0 0 45px rgba(255,24,1,0.65); }
