@@ -1,0 +1,70 @@
+{
+  "name": "Force Racing — 04 Candidate Status Sync (Shortlist / Select / Reject -> Google Sheets)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "force-racing-lead",
+        "responseMode": "onReceived"
+      },
+      "id": "status-webhook",
+      "name": "Status Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.event }}",
+              "operation": "equals",
+              "value2": "submission.status_updated"
+            }
+          ]
+        }
+      },
+      "id": "is-status-update",
+      "name": "Is Status Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "value": "={{ $env.SPONSOR_SHEET_ID }}" },
+        "sheetName": { "value": "Submissions" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Reference": "={{ $json.body.reference }}",
+            "Type": "={{ $json.body.type }}",
+            "Name": "={{ $json.body.name }}",
+            "Email": "={{ $json.body.email }}",
+            "Phone": "={{ $json.body.phone }}",
+            "Organization": "={{ $json.body.organization }}",
+            "Status": "={{ $json.body.status }}",
+            "UpdatedAt": "={{ $json.body.updatedAt }}"
+          },
+          "matchingColumns": ["Reference"]
+        }
+      },
+      "id": "update-sheet-status",
+      "name": "Update Google Sheets Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [700, 260]
+    }
+  ],
+  "connections": {
+    "Status Webhook": {
+      "main": [[{ "node": "Is Status Update?", "type": "main", "index": 0 }]]
+    },
+    "Is Status Update?": {
+      "main": [[{ "node": "Update Google Sheets Status", "type": "main", "index": 0 }], []]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

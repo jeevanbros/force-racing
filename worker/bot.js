@@ -92,10 +92,10 @@ async function ensureDefaultThread(env, userId, isAdmin = false) {
   let th = await stmt(env, 'SELECT * FROM bot_threads WHERE user_id=? ORDER BY created_at ASC LIMIT 1', userId).first();
   if (!th) {
     const id = crypto.randomUUID(), t = now();
-    await stmt(env, 'INSERT INTO bot_threads(id,user_id,title,created_at,updated_at) VALUES(?,?,?,?,?)', id, userId, 'Force Racing Dispatch', t, t).run();
+    await stmt(env, 'INSERT INTO bot_threads(id,user_id,title,created_at,updated_at) VALUES(?,?,?,?,?)', id, userId, 'Force Racing Feed', t, t).run();
     const welcomeText = isAdmin
       ? 'Welcome to **Force Racing Bot**.\nAll website submissions (Recruitment, Sponsors, Inquiries) arrive here in real time.\n\nType `/` or tap a command below to get started.'
-      : 'Welcome to **Force Racing Bot**.\nSaved dispatches and team announcements appear here. Commands and deletion are restricted to admin.';
+      : 'Welcome to **Force Racing Bot**.\nSaved updates and team announcements appear here. Commands and deletion are restricted to admin.';
     await stmt(env, 'INSERT INTO bot_messages(id,thread_id,sender,text,reply_keyboard,created_at) VALUES(?,?,?,?,?,?)',
       crypto.randomUUID(), id, 'bot',
       welcomeText,
@@ -158,10 +158,7 @@ function formatBotSubmission(sub, statusLabel = 'New') {
 
   const inline = [];
   const waUrl = buildWhatsAppLeadLink(sub);
-  const waRow = [];
-  if (waUrl) waRow.push({ text: 'Send WhatsApp Invitation', url: waUrl });
-  waRow.push({ text: 'Join WhatsApp Community', url: WHATSAPP_COMMUNITY_URL });
-  inline.push(waRow);
+  if (waUrl) inline.push([{ text: 'Send WhatsApp Invitation', url: waUrl }]);
   if (isRec) {
     inline.push([
       { text: statusLabel === 'Shortlisted' ? '✓ Shortlisted' : 'Shortlist', callback_data: `sub_status:${sub.id}:shortlisted` },
@@ -392,7 +389,7 @@ async function processBotTurn(env, user, threadId, userText) {
       const c = await settings(env);
       await saveSettings(env, { ...c, contact: { ...c.contact, email: nextEmail } });
       await stmt(env, 'DELETE FROM bot_user_states WHERE user_id=?', user.id).run();
-      return { text: `Team dispatch email updated to \`${nextEmail}\`.`, inline: null };
+      return { text: `Team email updated to \`${nextEmail}\`.`, inline: null };
     } catch (e) {
       return { text: `Invalid email address. Please enter a valid email or send \`/clear\` to cancel.`, inline: null };
     }
@@ -401,7 +398,7 @@ async function processBotTurn(env, user, threadId, userText) {
   if (lower === '/start' || lower === '/help') {
     await stmt(env, 'DELETE FROM bot_user_states WHERE user_id=?', user.id).run();
     return {
-      text: '**Available Commands**\n• `/status` — System & D1 submission summary\n• `/settings` — Toggle Forms, Email & Campaign\n• `/submissions` — Latest 5 submissions\n• `/members` — Registered members list\n• `/recruitment` · `/sponsors` · `/contact` — Filter by form\n• `/whatsapp` — Open Force Racing WhatsApp Community\n• `/email <addr>` — Update team dispatch email\n• `/clear` — Clear active state',
+      text: '**Available Commands**\n• `/status` — System & D1 submission summary\n• `/settings` — Toggle Forms, Email & Campaign\n• `/submissions` — Latest 5 submissions\n• `/members` — Registered members list\n• `/recruitment` · `/sponsors` · `/contact` — Filter by form\n• `/whatsapp` — Open Force Racing WhatsApp Community\n• `/email <addr>` — Update team email\n• `/clear` — Clear active state',
       inline: null
     };
   }
@@ -474,7 +471,7 @@ async function processBotTurn(env, user, threadId, userText) {
       const nextEmail = email(arg);
       const c = await settings(env);
       await saveSettings(env, { ...c, contact: { ...c.contact, email: nextEmail } });
-      return { text: `Team dispatch email updated to \`${nextEmail}\`.`, inline: null };
+      return { text: `Team email updated to \`${nextEmail}\`.`, inline: null };
     } catch {
       return { text: 'Please provide a valid email address: `/email name@domain.com`', inline: null };
     }
@@ -901,6 +898,30 @@ export async function botApi(request, env) {
           try { tier = JSON.parse(sub.answers_json || '{}').tier || ''; } catch {}
           const formatted = formatBotSubmission({ ...sub, tier }, labels[nextStatus]);
           await stmt(env, 'UPDATE bot_messages SET text=?,inline_keyboard=? WHERE id=?', formatted.text, JSON.stringify(formatted.inline), msgId).run();
+        }
+        if (sub && env.N8N_WEBHOOK_URL) {
+          try {
+            const hdrs = { 'Content-Type': 'application/json' };
+            if (env.N8N_WEBHOOK_SECRET) hdrs['X-Force-Webhook-Secret'] = String(env.N8N_WEBHOOK_SECRET);
+            const doFetch = env.__fetch || fetch;
+            await doFetch(String(env.N8N_WEBHOOK_URL).trim(), {
+              method: 'POST',
+              headers: hdrs,
+              body: JSON.stringify({
+                event: 'submission.status_updated',
+                id: sub.id,
+                reference: sub.reference || '',
+                type: sub.type || '',
+                name: sub.name || '',
+                email: sub.email || '',
+                phone: sub.phone || '',
+                organization: sub.organization || '',
+                status: labels[nextStatus],
+                updatedAt: new Date().toISOString()
+              }),
+              signal: AbortSignal.timeout(8000)
+            });
+          } catch {}
         }
         return json({ ok: true, status: nextStatus });
       }

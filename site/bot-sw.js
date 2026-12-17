@@ -7,11 +7,13 @@ self.addEventListener('push', e => {
       const r = await fetch('/api/bot/push/latest', { credentials: 'include' });
       if (r.ok) data = await r.json();
     } catch {}
+    if (!data || !data.body) return;
+    try { self.navigator && self.navigator.setAppBadge && self.navigator.setAppBadge(1); } catch {}
     await self.registration.showNotification(data.title || 'Force Racing Bot', {
-      body: data.body || 'New submission received',
+      body: data.body,
       icon: '/force-racing-logo-white-1x1.png',
       badge: '/force-racing-logo-white-1x1.png',
-      tag: 'fr-bot-alert',
+      tag: 'fr-bot-alert-' + Date.now(),
       renotify: true,
       data: { url: '/bot' }
     });
