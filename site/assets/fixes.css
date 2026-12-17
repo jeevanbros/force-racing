@@ -751,3 +751,61 @@ html.fr-theme-vt::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   html.fr-theme-vt::view-transition-new(root) { animation: none; }
 }
+
+/* ---------- Cars Archive: Zero-Crop Studio Frame & Lightbox ---------- */
+.car-row picture.car-photo-frame {
+  background: #0b0e17;
+  cursor: zoom-in;
+}
+[data-theme="light"] .car-row picture.car-photo-frame {
+  background: #eef2f7;
+}
+.car-row picture.car-photo-frame img.car-img {
+  object-fit: contain !important;
+  object-position: center !important;
+  transition: transform .35s cubic-bezier(.22, .8, .24, 1);
+}
+.car-row:hover picture.car-photo-frame img.car-img {
+  transform: scale(1.03);
+}
+.fr-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(5, 6, 10, 0.92);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+.fr-lightbox.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.fr-lightbox img {
+  max-width: 94vw;
+  max-height: 88vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+}
+.fr-lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}

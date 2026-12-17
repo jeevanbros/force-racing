@@ -95,4 +95,35 @@
     new MutationObserver(() => { box.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); })
       .observe(box, { childList: true, subtree: true, characterData: true });
   });
+
+  // ---- 8. Click-to-Zoom Lightbox for Cars Archive ----
+  const carFrames = d.querySelectorAll('.car-row picture.car-photo-frame');
+  if (carFrames.length) {
+    const lb = d.createElement('div');
+    lb.className = 'fr-lightbox';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.setAttribute('aria-label', 'Vehicle photograph zoom');
+    lb.innerHTML = '<button class="fr-lightbox-close" type="button" aria-label="Close zoom">&times;</button><img alt="">';
+    d.body.appendChild(lb);
+    const lbImg = lb.querySelector('img');
+    const close = () => lb.classList.remove('is-open');
+    lb.querySelector('.fr-lightbox-close').addEventListener('click', close);
+    lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
+    d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lb.classList.contains('is-open')) close(); });
+    carFrames.forEach(frame => {
+      const img = frame.querySelector('img');
+      if (!img) return;
+      frame.setAttribute('tabindex', '0');
+      frame.setAttribute('role', 'button');
+      frame.setAttribute('aria-label', `Zoom ${img.alt || 'vehicle photograph'}`);
+      const open = () => {
+        lbImg.src = img.currentSrc || img.src;
+        lbImg.alt = img.alt || '';
+        lb.classList.add('is-open');
+      };
+      frame.addEventListener('click', open);
+      frame.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    });
+  }
 })();
