@@ -224,7 +224,7 @@
         } else if (form.dataset.form === 'recruitment') {
           status(
             form,
-            `<strong>Transmission sent.</strong><br>Reference ID: <strong style="font-family:monospace;font-size:1.05em;letter-spacing:0.06em;">${safeRef}</strong><br><span style="opacity:0.8;font-size:0.9em;">Save this ID for your interview and future correspondence.</span>`,
+            `<strong>Transmission sent.</strong><br>Reference ID: <strong style="font-family:monospace;font-size:1.05em;letter-spacing:0.06em;">${safeRef}</strong>`,
             'success',
             true
           );
