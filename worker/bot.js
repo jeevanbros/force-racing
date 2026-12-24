@@ -644,12 +644,12 @@ function buildCandidateExportItem(sub) {
   const whatsappPhone = formatWhatsAppPhone(sub.phone);
   const whatsappUrl = buildWhatsAppLeadLink(enriched, statusLabel);
   const emailSubject = statusNorm === 'selected'
-    ? `Congratulations! You Are Selected — ${recInfo.forceRacingId} | Force Racing`
+    ? `Welcome to Force Racing! You Are Selected — ${recInfo.forceRacingId}`
     : `Congratulations! You Are Shortlisted — ${recInfo.forceRacingId} | Force Racing`;
   const emailHtml = buildShortlistedEmailHtml(enriched, recInfo, statusLabel);
   const emailText = statusNorm === 'selected'
-    ? `Congratulations ${sub.name || ''}, you are officially SELECTED for Force Racing (${recInfo.role || 'Engineering Team'}). Force Racing ID: ${recInfo.forceRacingId}.`
-    : `Congratulations ${sub.name || ''}, you are SHORTLISTED for Force Racing (${recInfo.role || 'Engineering Team'}). Force Racing ID: ${recInfo.forceRacingId}.\n\nRequired Things to Bring for the Interview:\n- Updated Resume / CV (printed copy)\n- Previous Work & Technical Portfolio (mechanical fabrication, CAD models, automotive/SAE builds, electronics, or engineering projects)\n- Force Racing ID (${recInfo.forceRacingId}) & College ID card\n- Notebook & Pen`;
+    ? `Congratulations ${sub.name || ''}! Welcome to the Force Racing family! You have been officially SELECTED for our ${recInfo.role || 'Engineering Team'} division.\n\nForce Racing ID: ${recInfo.forceRacingId}\n\nStarting tomorrow, you are warmly invited to attend the Central Workshop and begin working with your division. We are excited to build and race together!\n\nPlease join our Force Racing WhatsApp Community for daily updates and team coordination.`
+    : `Congratulations ${sub.name || ''}, you are SHORTLISTED for Force Racing (${recInfo.role || 'Engineering Team'}). Force Racing ID: ${recInfo.forceRacingId}.`;
   return {
     id: sub.id,
     reference: sub.reference || '',
@@ -761,7 +761,7 @@ async function syncSubmissionStatusExternal(env, sub, statusLabel) {
   return { whatsappUrl, emailDispatched };
 }
 
-export async function botApi(request, env) {
+export async function botApi(request, env, ctx) {
   const url = new URL(request.url), path = url.pathname, m = request.method;
   const noStore = { 'Cache-Control': 'no-store' };
 
@@ -1221,16 +1221,32 @@ export async function botApi(request, env) {
       if (subId && labels[nextStatus]) {
         await stmt(env, 'UPDATE submissions SET status=?,updated_at=? WHERE id=?', nextStatus, now(), subId).run();
         const sub = await stmt(env, 'SELECT * FROM submissions WHERE id=?', subId).first();
-        let syncRes = { whatsappUrl: '', emailDispatched: false };
+        let whatsappUrl = '';
+        let emailQueued = false;
         if (sub) {
           const ans = parseAnswersObj(sub.answers_json);
+          const recInfo = {
+            forceRacingId: ans.forceRacingId || sub.reference || '',
+            rollNo: ans.rollNo || sub.organization || '',
+            branch: ans.branch || '',
+            year: ans.year || '',
+            role: ans.role || ans.tier || ''
+          };
+          const enriched = { ...sub, tier: recInfo.role, recInfo };
+          whatsappUrl = buildWhatsAppLeadLink(enriched, labels[nextStatus]);
+          emailQueued = isRecruitmentSubmission(sub) && (nextStatus === 'shortlisted' || nextStatus === 'selected') && Boolean(sub.email);
           if (msgId) {
             const formatted = formatBotSubmission({ ...sub, tier: ans.tier || '' }, labels[nextStatus]);
             await stmt(env, 'UPDATE bot_messages SET text=?,inline_keyboard=? WHERE id=?', formatted.text, JSON.stringify(formatted.inline), msgId).run();
           }
-          syncRes = await syncSubmissionStatusExternal(env, sub, labels[nextStatus]);
+          const bgSync = syncSubmissionStatusExternal(env, sub, labels[nextStatus]).catch(() => {});
+          if (ctx && typeof ctx.waitUntil === 'function') {
+            ctx.waitUntil(bgSync);
+          } else {
+            await bgSync;
+          }
         }
-        return json({ ok: true, status: nextStatus, whatsappUrl: syncRes.whatsappUrl, emailDispatched: syncRes.emailDispatched });
+        return json({ ok: true, status: nextStatus, whatsappUrl, emailDispatched: emailQueued });
       }
     }
     throw new HttpError(400, 'Unknown callback.');

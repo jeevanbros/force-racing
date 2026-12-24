@@ -53,12 +53,12 @@ export function buildWhatsAppStatusMessage(record, statusLabel = 'New') {
     if (statusLabel === 'Selected') {
       return (
         `Hello ${name},\n\n` +
-        `Welcome to *Force Racing (KITS Warangal)*!\n` +
-        `We are pleased to inform you that you have been *SELECTED* to join our *${role}* division for the *SUPRA SAEINDIA 2027* campaign.\n\n` +
+        `Welcome to the *Force Racing (KITS Warangal)* family!\n` +
+        `Congratulations — you have been officially *SELECTED* to join our *${role}* division for the *SUPRA SAEINDIA 2027* campaign.\n\n` +
         `• *Force Racing ID:* ${frId}\n` +
         `• *Status:* Selected\n` +
-        `• *Next Step:* Team Induction & Central Workshop Onboarding\n\n` +
-        `Please check your email for onboarding instructions and join our *Force Racing WhatsApp Community*:\n${WHATSAPP_COMMUNITY_URL}`
+        `• *Reporting:* Starting tomorrow, please attend the Central Workshop and begin working with your division.\n\n` +
+        `Please check your email for your official selection confirmation and join our *Force Racing WhatsApp Community* for daily team updates:\n${WHATSAPP_COMMUNITY_URL}`
       );
     }
     return (

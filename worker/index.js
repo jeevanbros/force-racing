@@ -69,7 +69,7 @@ export async function route(request, env, ctx) {
   const url = new URL(request.url), path = url.pathname;
   if (path === '/admin' || path.startsWith('/admin/')) return adminPage(request, env);
   if (path.startsWith('/api/admin/')) return adminApi(request, env, ctx);
-  if (path.startsWith('/api/bot/')) { const res = await botApi(request, env); res.headers.set('Cache-Control', 'no-store'); res.headers.set('X-Robots-Tag', 'noindex, nofollow'); return res; }
+  if (path.startsWith('/api/bot/')) { const res = await botApi(request, env, ctx); res.headers.set('Cache-Control', 'no-store'); res.headers.set('X-Robots-Tag', 'noindex, nofollow'); return res; }
   if (path === '/api/chat' || path.startsWith('/api/chat/')) { const res = await chatApi(request, env, ctx); res.headers.set('Cache-Control', 'no-store'); return res; }
   if (path === '/api/public/config' && request.method === 'GET') return json(await publicConfig(env, request));
 

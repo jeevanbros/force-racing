@@ -194,17 +194,17 @@ function buildRecruitmentEmailHtml(record, recInfo) {
 export function buildShortlistedEmailHtml(record, recInfo = {}, statusLabel = 'Shortlisted') {
   const isSelected = String(statusLabel).toLowerCase() === 'selected';
   const badgeText = isSelected ? 'OFFICIAL TEAM SELECTION' : 'RECRUITMENT SHORTLIST';
-  const heading = isSelected ? 'Congratulations — You Are Selected!' : 'Congratulations — You Are Shortlisted!';
+  const heading = isSelected ? 'Welcome to the Force Racing Family!' : 'Congratulations — You Are Shortlisted!';
   const frId = recInfo?.forceRacingId || record?.reference || 'N/A';
   const role = recInfo?.role || record?.tier || 'Engineering Team';
   const rollNo = recInfo?.rollNo || record?.organization || 'N/A';
   const branch = recInfo?.branch || 'N/A';
   const year = recInfo?.year || 'N/A';
   const intro = isSelected
-    ? `We are thrilled to inform you that following your evaluation, you have been <strong>officially selected</strong> to join <strong>Force Racing</strong>, the Formula Student team of KITS Warangal, in the <strong>${escHtml(role)}</strong> division.`
+    ? `Congratulations and <strong>welcome to the Force Racing family!</strong> Following your evaluation, you have been <strong>officially selected</strong> to join <strong>Force Racing</strong>, the Formula Student team of KITS Warangal, in the <strong>${escHtml(role)}</strong> division.`
     : `We are pleased to inform you that your application has been <strong>shortlisted</strong> by the Force Racing recruitment panel for the next stage of selection in the <strong>${escHtml(role)}</strong> division.`;
   const nextStep = isSelected
-    ? 'Our team leadership will share your onboarding schedule and workshop induction details shortly. Please join the official Force Racing WhatsApp Community below to stay connected with your division.'
+    ? 'Starting tomorrow, you are warmly invited to attend the Central Workshop and begin working directly with your division. Please join our official Force Racing WhatsApp Community below for daily schedules, coordination, and team updates. We look forward to building and racing together!'
     : 'Our panel will conduct the Central Workshop Technical Interview & Orientation shortly. Please keep your Force Racing ID ready and join the official Force Racing WhatsApp Community below for your interview slot and live updates.';
   const row = (label, val, extraStyle = '') =>
     `<tr><td style="padding:12px 16px 12px 0;border-bottom:1px solid #e6e9ef;width:40%;font:600 14px/1.45 Arial,sans-serif;color:#566074;vertical-align:top;">${escHtml(label)}</td><td style="padding:12px 0;border-bottom:1px solid #e6e9ef;font:15px/1.5 Arial,sans-serif;color:#1b2230;vertical-align:top;${extraStyle}">${escHtml(val)}</td></tr>`;

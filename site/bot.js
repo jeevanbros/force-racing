@@ -631,11 +631,11 @@
     document.querySelectorAll('[data-cb]').forEach(b => b.onclick = async () => {
       try {
         b.disabled = true;
+        const isStatus = b.dataset.cb.endsWith(':shortlisted') || b.dataset.cb.endsWith(':selected');
+        if (isStatus) showToast('Updating...');
         const res = await api('/api/bot/callback', { method: 'POST', body: JSON.stringify({ callback_data: b.dataset.cb, message_id: b.dataset.mid }) });
-        await loadChat();
-        if (b.dataset.cb.endsWith(':shortlisted') || b.dataset.cb.endsWith(':selected')) {
-          if (res?.emailDispatched) showToast('Status updated, email sent & opening WhatsApp...');
-          else showToast('Status updated!');
+        if (isStatus) {
+          showToast(res?.emailDispatched ? 'Confirmed! Sending email & opening WhatsApp...' : 'Status updated!');
           if (res?.whatsappUrl) {
             if (window.ForceRacingNative?.openExternal) {
               window.ForceRacingNative.openExternal(res.whatsappUrl);
@@ -647,6 +647,7 @@
         } else {
           showToast('Updated');
         }
+        loadChat();
       } catch (err) {
         showToast(err?.message || 'Action failed');
       } finally {
