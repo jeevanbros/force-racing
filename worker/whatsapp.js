@@ -47,10 +47,6 @@ export function buildWhatsAppStatusMessage(record, statusLabel = 'New') {
         `• *Force Racing ID:* ${frId}\n` +
         `• *Status:* Shortlisted\n` +
         `• *Next Step:* Central Workshop Technical Interview & Orientation\n\n` +
-        `*What to Bring:*\n` +
-        `1. Updated Resume / CV\n` +
-        `2. Portfolio or proof of previous mechanical, fabrication, CAD, or engineering project work\n` +
-        `3. Your College ID & Force Racing ID\n\n` +
         `Please check your email for full details and join our *Force Racing WhatsApp Community* for interview slots & live updates:\n${WHATSAPP_COMMUNITY_URL}`
       );
     }
