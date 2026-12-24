@@ -639,6 +639,8 @@
           if (res?.whatsappUrl) {
             if (window.ForceRacingNative?.openExternal) {
               window.ForceRacingNative.openExternal(res.whatsappUrl);
+            } else if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'fr_open_external', url: res.whatsappUrl }, '*');
             } else {
               const win = window.open(res.whatsappUrl, '_blank', 'noopener');
               if (!win) window.location.href = res.whatsappUrl;
@@ -658,6 +660,9 @@
       if (window.ForceRacingNative?.openExternal) {
         e.preventDefault();
         window.ForceRacingNative.openExternal(a.href);
+      } else if (window.parent && window.parent !== window) {
+        e.preventDefault();
+        window.parent.postMessage({ type: 'fr_open_external', url: a.href }, '*');
       }
     });
 
