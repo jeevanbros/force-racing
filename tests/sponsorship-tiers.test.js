@@ -32,10 +32,15 @@ test('sponsorship-tiers CSS adheres to SpaceX engineering standards', async () =
   assert.match(css, /#d9231d/, 'Title / VIP uses racing crimson hex #d9231d');
   assert.match(css, /repeating-linear-gradient/, 'Title / VIP uses carbon weave pattern');
 
-  // Verify Light mode support exists for all 4 tiers
+  // Verify Platinum has icy cryo-titanium styling
+  assert.match(css, /\[data-tier="platinum"\]/, 'Platinum tier has dedicated styling');
+  assert.match(css, /#7dd3fc/, 'Platinum uses cryo-titanium hex #7dd3fc');
+
+  // Verify Light mode support exists for all 5 tiers
   assert.match(css, /:root\[data-theme="light"\].*?\[data-tier="bronze"\]/s, 'Light mode Bronze is defined');
   assert.match(css, /:root\[data-theme="light"\].*?\[data-tier="silver"\]/s, 'Light mode Silver is defined');
   assert.match(css, /:root\[data-theme="light"\].*?\[data-tier="gold"\]/s, 'Light mode Gold is defined');
+  assert.match(css, /:root\[data-theme="light"\].*?\[data-tier="platinum"\]/s, 'Light mode Platinum is defined');
   assert.match(css, /:root\[data-theme="light"\].*?\[data-tier="title"\]/s, 'Light mode Title is defined');
 
   // Verify A11y reduced motion
@@ -45,8 +50,9 @@ test('sponsorship-tiers CSS adheres to SpaceX engineering standards', async () =
 test('sponsorship-tiers JS module adheres to modular plug-and-play standards', async () => {
   const js = await readFile(join(ROOT, 'site/modules/sponsorship-tiers/sponsorship-tiers.js'), 'utf8');
 
-  // Verify all 4 tiers configured equally
+  // Verify all 5 tiers configured equally
   assert.match(js, /title: \{/, 'Title tier configured');
+  assert.match(js, /platinum: \{/, 'Platinum tier configured');
   assert.match(js, /gold: \{/, 'Gold tier configured');
   assert.match(js, /silver: \{/, 'Silver tier configured');
   assert.match(js, /bronze: \{/, 'Bronze tier configured');
@@ -69,6 +75,7 @@ test('support.html correctly integrates modular sponsorship tiers', async () => 
   assert.match(html, /<link rel="stylesheet" href="modules\/sponsorship-tiers\/sponsorship-tiers\.css">/, 'sponsorship-tiers.css is included in support.html');
   assert.match(html, /<script src="modules\/sponsorship-tiers\/sponsorship-tiers\.js" defer><\/script>/, 'sponsorship-tiers.js is included in support.html');
   assert.match(html, /data-tier="title"/, 'Title tier card has data-tier attribute');
+  assert.match(html, /data-tier="platinum"/, 'Platinum tier card has data-tier attribute');
   assert.match(html, /data-tier="gold"/, 'Gold tier card has data-tier attribute');
   assert.match(html, /data-tier="silver"/, 'Silver tier card has data-tier attribute');
   assert.match(html, /data-tier="bronze"/, 'Bronze tier card has data-tier attribute');

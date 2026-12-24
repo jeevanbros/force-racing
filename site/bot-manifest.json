@@ -1,6 +1,6 @@
 {
-  "name": "Force Racing Bot",
-  "short_name": "FR Bot",
+  "name": "Force Racing",
+  "short_name": "Force Racing",
   "start_url": "/bot",
   "scope": "/bot",
   "display": "standalone",

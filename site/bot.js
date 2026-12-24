@@ -2,7 +2,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/bot-sw.js').catch(() => {});
   const app = document.getElementById('app');
   const LOGO = '/force-racing-logo-white-1x1.png';
-  const CMDS = ['/start', '/status', '/settings', '/submissions', '/members', '/recruitment', '/sponsors', '/contact', '/whatsapp', '/email', '/help', '/clear'];
+  const CMDS = ['/start', '/status', '/settings', '/submissions', '/members', '/recruitment', '/shortlist', '/select', '/sponsors', '/contact', '/whatsapp', '/email', '/help'];
   const WALLPAPERS = [
     { key: 'default', theme: 'dark', label: 'Dark', swatch: ['#0e1621', '#17212b', '#5288c1'], meta: '#0e1621' },
     { key: 'carbon', theme: 'dark', label: 'Carbon', swatch: ['#0b0f17', '#131924', '#38bdf8'], meta: '#0b0f17' },
@@ -32,6 +32,7 @@
     gear: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     palette: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>',
     send: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
+    qr: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"/></svg>',
     pin: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>'
   };
   let st = {
@@ -155,23 +156,28 @@
     } catch {}
   }
 
+  function isApplicationSubmissionMsg(text) {
+    if (typeof text !== 'string') return false;
+    return /NEW\s+(RECRUITMENT|SPONSOR|DONAT|CONTACT|REGISTRATION|SUBMISSION)|SUBMISSION\s+RECEIVED|FR-(REC|SPN|CNT)-2026-|FR26-SIM-|Force Racing ID:/i.test(text);
+  }
+
   function notifyNew(msgs) {
     if (!msgs.length || st.user?.role !== 'admin') return;
     const last = msgs[msgs.length - 1];
-    const isNewBotMsg = typeof last.text === 'string' && last.sender === 'bot';
+    const isNewBotMsg = typeof last.text === 'string' && last.sender === 'bot' && isApplicationSubmissionMsg(last.text);
     if (st.lastMsgId && last.id !== st.lastMsgId && isNewBotMsg) {
       st.unread = (st.unread || 0) + 1;
       try { navigator.setAppBadge && navigator.setAppBadge(st.unread); } catch {}
       const cleanBody = last.text.replace(/[*`]/g, '').slice(0, 140);
-      try { window.ForceRacingNative?.notify?.('Force Racing Bot', cleanBody); } catch {}
+      try { window.ForceRacingNative?.notify?.('Force Racing', cleanBody); } catch {}
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        const opts = { body: cleanBody, icon: LOGO, badge: LOGO, tag: 'fr-bot-alert-' + Date.now(), renotify: true, data: { url: '/bot' } };
+        const opts = { body: cleanBody, icon: LOGO, badge: LOGO, tag: 'fr-bot-alert-' + Date.now(), renotify: true, data: { url: '/bot?launch=1' } };
         (async () => {
           try {
             const reg = await navigator.serviceWorker?.ready;
-            if (reg?.showNotification) return await reg.showNotification('Force Racing Bot', opts);
+            if (reg?.showNotification) return await reg.showNotification('Force Racing', opts);
           } catch {}
-          try { new Notification('Force Racing Bot', { body: opts.body, icon: LOGO }); } catch {}
+          try { new Notification('Force Racing', { body: opts.body, icon: LOGO }); } catch {}
         })();
       }
     }
@@ -252,8 +258,8 @@
         <div class="auth-head">
           <img src="${LOGO}" alt="Force Racing">
           <div>
-            <div class="bot-boot-title">FORCE RACING BOT</div>
-            <div class="bot-boot-sub">Initializing Force Racing Bot...</div>
+            <div class="bot-boot-title">FORCE RACING</div>
+            <div class="bot-boot-sub">Initializing Force Racing...</div>
           </div>
         </div>
         <div class="bot-boot-track"><div class="bot-boot-bar"></div></div>
@@ -318,7 +324,7 @@
       app.innerHTML = `<div class="auth-wrap"><div class="auth-card">
         <div class="auth-head">
           <img src="${LOGO}" alt="Force Racing">
-          <div><strong style="font-size:1.15rem">Force Racing Bot</strong><div style="font-size:.82rem;color:var(--mu)">KITS Warangal · Private Team Feed</div></div>
+          <div><strong style="font-size:1.15rem">Force Racing</strong><div style="font-size:.82rem;color:var(--mu)">KITS Warangal · Private Team Feed</div></div>
         </div>
         <div class="auth-tabs">
           <button type="button" id="m-login" class="${st.mode === 'login' ? 'act' : ''}">Sign In</button>
@@ -428,7 +434,7 @@
             <img src="${LOGO}" alt="Force Racing">
             <div style="min-width:0"><strong style="display:block;font-size:.95rem">Force Racing</strong><small style="color:var(--mu)">@${esc(st.user.username)}${isAdmin ? ' <span class="role-badge">ADMIN</span>' : ''}</small></div>
           </button>
-          <button type="button" class="btn icon" id="bot-home-icon" title="Bot Home" aria-label="Bot Home">${ICO.home}</button>
+          <button type="button" class="btn icon" id="bot-home-icon" title="Force Racing Home" aria-label="Force Racing Home">${ICO.home}</button>
           ${(isAdmin && st.threads.length < 1) ? '<button type="button" class="btn icon" id="new-th" title="New Topic (+)">+</button>' : ''}
         </div>
         <div class="side-search"><input id="th-search" placeholder="Search chats..." value="${esc(st.filter)}"></div>
@@ -437,8 +443,8 @@
             <button class="th ${t.id === st.thread?.id ? 'act' : ''}" data-tid="${t.id}">
               <img class="th-av" src="${LOGO}" alt="">
               <div class="th-meta">
-                <div class="th-title">${esc(t.title)}</div>
-                <div class="th-sub">@ForceRacingBot</div>
+                <div class="th-title">${esc(!t.title || /dispatch|feed|bot/i.test(t.title) ? 'Force Racing' : t.title)}</div>
+                <div class="th-sub">@ForceRacing</div>
               </div>
             </button>
             ${isAdmin ? `<button class="del-x" data-del-th="${t.id}" title="Delete chat">&times;</button>` : ''}
@@ -451,16 +457,16 @@
       <section class="main ${st.sideMobile ? 'hide-m' : ''}">
         <header class="topbar">
           <div class="top-peer">
-            <img src="${LOGO}" data-bot-info="1" alt="Force Racing Bot" title="Force Racing Bot Info">
+            <img src="${LOGO}" data-bot-info="1" alt="Force Racing" title="Force Racing">
             <div class="top-peer-meta">
-              <div class="top-peer-title"><span class="top-peer-title-tx">${esc(st.thread?.title || 'Force Racing')}</span>${isAdmin ? '<span class="role-badge">ADMIN</span>' : ''}</div>
-              <small>@ForceRacingBot · ${st.offline ? 'Offline' : isAdmin ? 'Admin' : 'Live'}${st.unread ? ` · <span style="color:#ff3b3b;font-weight:700">${st.unread} unread</span>` : ''}</small>
+              <div class="top-peer-title"><span class="top-peer-title-tx">Force Racing</span>${isAdmin ? '<span class="role-badge">ADMIN</span>' : ''}</div>
+              <small>@ForceRacing · ${st.offline ? 'Offline' : isAdmin ? 'Admin' : 'Live'}${st.unread ? ` · <span style="color:#ff3b3b;font-weight:700">${st.unread} unread</span>` : ''}</small>
             </div>
           </div>
           <div class="top-actions">
             <button type="button" class="btn icon" id="top-theme-btn" title="UI Themes" aria-label="UI Themes">${ICO.palette}</button>
             <button type="button" class="btn icon" id="top-menu-btn" title="Menu" aria-label="Settings">${ICO.gear}</button>
-            <button class="btn icon mob-menu-btn" id="back-m" aria-label="Menu">${ICO.menu}</button>
+            <button class="btn icon mob-menu-btn" id="back-m" title="Settings" aria-label="Settings">${ICO.menu}</button>
           </div>
         </header>
         ${(() => { const p = st.thread?.id ? getPins()[st.thread.id] : null; return p ? `<div class="pin-bar" id="pin-bar" title="Jump to pinned message"><span class="pin-bar-tx">${ICO.pin} <strong>Pinned:</strong> ${esc(p.text)}</span><button type="button" class="pin-unpin" id="pin-unpin" title="Unpin" aria-label="Unpin">&times;</button></div>` : ''; })()}
@@ -468,7 +474,7 @@
         ${st.offline ? '<div class="offline-bar">Offline mode — check your internet connection</div>' : ''}
         <div class="msgs" id="msgs">${st.messages.length ? st.messages.map(m => `
           <div class="msg-row ${m.sender}" data-msg-id="${m.id}">
-            ${m.sender === 'bot' ? `<img class="msg-av" data-bot-info="1" src="${LOGO}" alt="FR" title="Force Racing Bot Info">` : ''}
+            ${m.sender === 'bot' ? `<img class="msg-av" data-bot-info="1" src="${LOGO}" alt="FR" title="Force Racing & QR Scanner">` : ''}
             <div class="msg"><div class="msg-txt">${md(m.text)}</div>${(isAdmin && m.inline_keyboard) ? `<div class="ikb">${m.inline_keyboard.map(row => `<div class="ikb-row">${row.map(b => b.url
               ? `<a href="${esc(b.url)}" target="_blank" rel="noopener" class="${b.url.includes('wa.me') || b.url.includes('whatsapp.com') ? 'wa' : ''}">${esc(b.text)}</a>`
               : `<button type="button" data-cb="${esc(b.callback_data)}" data-mid="${m.id}">${esc(b.text)}</button>`
@@ -534,7 +540,9 @@
       });
     }
 
-    document.getElementById('back-m').onclick = () => { st.sideMobile = !st.sideMobile; render(); };
+    document.getElementById('back-m').onclick = () => { st.modal = 'menu'; render(); };
+    const topQrBtn = document.getElementById('top-qr-btn');
+    if (topQrBtn) topQrBtn.onclick = () => { st.modal = 'bot_info'; render(); };
     document.getElementById('top-theme-btn').onclick = () => { st.modal = 'themes'; render(); };
     document.getElementById('top-menu-btn').onclick = () => { st.modal = 'menu'; render(); };
     const goBotHome = async () => { st.thread = st.threads[0] || null; st.sideMobile = false; await loadChat(); };
@@ -621,8 +629,35 @@
     });
     document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => sendMsg(b.dataset.cmd));
     document.querySelectorAll('[data-cb]').forEach(b => b.onclick = async () => {
-      await api('/api/bot/callback', { method: 'POST', body: JSON.stringify({ callback_data: b.dataset.cb, message_id: b.dataset.mid }) });
-      await loadChat();
+      try {
+        b.disabled = true;
+        const res = await api('/api/bot/callback', { method: 'POST', body: JSON.stringify({ callback_data: b.dataset.cb, message_id: b.dataset.mid }) });
+        await loadChat();
+        if (b.dataset.cb.endsWith(':shortlisted') || b.dataset.cb.endsWith(':selected')) {
+          if (res?.emailDispatched) showToast('Status updated, email sent & opening WhatsApp...');
+          else showToast('Status updated!');
+          if (res?.whatsappUrl) {
+            if (window.ForceRacingNative?.openExternal) {
+              window.ForceRacingNative.openExternal(res.whatsappUrl);
+            } else {
+              const win = window.open(res.whatsappUrl, '_blank', 'noopener');
+              if (!win) window.location.href = res.whatsappUrl;
+            }
+          }
+        } else {
+          showToast('Updated');
+        }
+      } catch (err) {
+        showToast(err?.message || 'Action failed');
+      } finally {
+        b.disabled = false;
+      }
+    });
+    document.querySelectorAll('.ikb a[href]').forEach(a => a.onclick = (e) => {
+      if (window.ForceRacingNative?.openExternal) {
+        e.preventDefault();
+        window.ForceRacingNative.openExternal(a.href);
+      }
     });
 
     const inp = document.getElementById('msg-in'), slash = document.getElementById('slash');
@@ -657,7 +692,8 @@
   function renderModal() {
     if (!st.modal) return '';
     if (st.modal === 'menu') {
-      return `<div class="modal-bg"><div class="modal modal-menu"><div class="modal-hd"><h3>Menu</h3><button type="button" class="modal-x" id="cls-x" aria-label="Close">&times;</button></div>
+      return `<div class="modal-bg"><div class="modal modal-menu"><div class="modal-hd"><h3>Settings</h3><button type="button" class="modal-x" id="cls-x" aria-label="Close">&times;</button></div>
+        <a class="menu-item" href="/finance/" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;background:rgba(214,0,28,.12);border:1px solid rgba(214,0,28,.35);margin-bottom:8px;font-weight:700;"><span>💳</span><span>Open Force Racing Finance</span></a>
         <div style="display:flex;flex-direction:column;gap:6px">
           ${st.user.role === 'admin' ? '<button class="btn pri" id="adm-btn" style="width:100%;justify-content:flex-start">Admin Panel (Priority)</button>' : ''}
           <button class="btn" id="members-btn" style="width:100%;justify-content:flex-start">Registered Members</button>
@@ -726,24 +762,23 @@
     if (st.modal === 'bot_info') {
       return `<div class="modal-bg"><div class="modal">
         <div style="display:flex;align-items:center;gap:14px">
-          <img src="${LOGO}" alt="Force Racing Bot" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2px solid var(--fr)">
+          <img src="${LOGO}" alt="Force Racing" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2px solid var(--fr)">
           <div>
-            <h3 style="margin:0;display:flex;align-items:center;gap:6px">Force Racing Bot <span style="font-size:.72rem;padding:2px 7px;border-radius:99px;background:rgba(0,240,255,.15);color:var(--ac)">BOT</span></h3>
-            <div style="font-size:.82rem;color:var(--mu);margin-top:2px">@ForceRacing_bot · KITS Warangal</div>
+            <h3 style="margin:0;display:flex;align-items:center;gap:6px">Force Racing <span style="font-size:.72rem;padding:2px 7px;border-radius:99px;background:rgba(0,240,255,.15);color:var(--ac)">OFFICIAL</span></h3>
+            <div style="font-size:.82rem;color:var(--mu);margin-top:2px">@ForceRacing · KITS Warangal</div>
           </div>
         </div>
         <div class="bot-sec">
-          <div class="bot-sec-lbl">Bio</div>
-          <div style="font-size:.88rem;line-height:1.5;color:var(--tx)">Official Force Racing Formula Student team bot. Delivers live recruitment applications, sponsorships, and workshop inquiries, and verifies trackside QR passes.</div>
+          <div class="bot-sec-lbl">About</div>
+          <div style="font-size:.88rem;line-height:1.5;color:var(--tx)">Official Force Racing Formula Student team platform. Delivers live recruitment applications, sponsorships, and workshop inquiries, and cross-checks member &amp; event QR passes against the team database.</div>
         </div>
         <div class="bot-sec">
-          <div class="bot-sec-lbl">QR Code Scanner</div>
-          <div style="font-size:.82rem;color:var(--mu);margin-bottom:10px">Scan a Force Racing Trackside Pass or any QR code with your camera.</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn pri" type="button" id="qr-start-btn" style="flex:1;justify-content:center">Scan QR Code</button>
-            <label class="btn" style="flex:1;justify-content:center;cursor:pointer">Upload QR<input type="file" id="qr-file-in" accept="image/*" hidden></label>
+          <div class="bot-sec-lbl">ID Cross-Check</div>
+          <div style="font-size:.82rem;color:var(--mu);margin-bottom:10px">Enter a Force Racing ID, Reference, or Email to cross-check with the database.</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="qr-manual-in" placeholder="Enter ID / Ref / Email..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:.84rem">
+            <button class="btn" type="button" id="qr-manual-btn">Verify</button>
           </div>
-          <video id="qr-video" class="qr-video" playsinline autoplay muted></video>
           <div id="qr-status" style="font-size:.82rem;color:var(--mu);margin-top:8px"></div>
           <div id="qr-result" style="margin-top:8px"></div>
         </div>
@@ -790,13 +825,39 @@
     if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = 0; }
     if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
   }
-  function showQrResult(val) {
+  async function showQrResult(val) {
     const resEl = document.getElementById('qr-result');
     if (!resEl || !val) return;
-    const isUrl = /^https?:\/\//i.test(val);
-    const isPass = /^FR[A-Z0-9-]+$/i.test(val.trim());
-    const openHref = isUrl ? val : isPass ? `/verify.html?pass=${encodeURIComponent(val.trim())}` : '';
-    resEl.innerHTML = `<div style="padding:10px;border-radius:8px;background:var(--bg);border:1px solid var(--ac);font-size:.84rem;word-break:break-all"><strong>Scanned:</strong> ${esc(val)}${openHref ? `<div style="margin-top:8px"><a class="btn pri" href="${esc(openHref)}" target="_blank" rel="noopener" style="display:inline-flex;padding:6px 12px;font-size:.8rem">Open Link / Verify &rarr;</a></div>` : ''}</div>`;
+    resEl.innerHTML = `<div style="padding:10px;border-radius:8px;background:var(--bg);border:1px solid var(--bd);font-size:.84rem">Checking database for <strong>${esc(val)}</strong>...</div>`;
+    try {
+      const d = await api('/api/bot/verify-qr?code=' + encodeURIComponent(val.trim()));
+      if (!d.verified) {
+        resEl.innerHTML = `<div style="padding:12px;border-radius:8px;background:rgba(255,77,109,.1);border:1px solid #ff4d6d;font-size:.84rem">
+          <div style="font-weight:700;color:#ff4d6d;margin-bottom:4px">NOT FOUND IN DATABASE</div>
+          <div style="color:var(--tx);word-break:break-all">Query: ${esc(d.query || val)}</div>
+          <div style="color:var(--mu);margin-top:4px">${esc(d.message || 'This ID or QR code does not match any team member or event record.')}</div>
+        </div>`;
+        return;
+      }
+      const badgeColor = d.existsInTeam ? '#10b981' : '#38bdf8';
+      const badgeText = d.existsInTeam ? 'VERIFIED · EXISTS IN TEAM' : `VERIFIED · ${String(d.category || 'RECORD').toUpperCase()}`;
+      const r = d.record, m = d.member;
+      resEl.innerHTML = `<div style="padding:12px;border-radius:8px;background:var(--bg);border:1px solid ${badgeColor};font-size:.84rem;line-height:1.5">
+        <div style="font-weight:700;color:${badgeColor};margin-bottom:6px">${esc(badgeText)}</div>
+        ${r ? `
+          <div><strong>Name:</strong> ${esc(r.name || 'N/A')}</div>
+          ${r.forceRacingId ? `<div><strong>Force Racing ID:</strong> <code>${esc(r.forceRacingId)}</code></div>` : ''}
+          <div><strong>Reference:</strong> <code>${esc(r.reference || 'N/A')}</code></div>
+          <div><strong>Category:</strong> ${esc(d.category || 'N/A')} · <strong>Status:</strong> ${esc(String(r.status || 'new').toUpperCase())}</div>
+          ${r.role ? `<div><strong>Role / Event:</strong> ${esc(r.role)}</div>` : ''}
+          ${r.organization ? `<div><strong>Roll No / Org:</strong> ${esc(r.organization)}</div>` : ''}
+          <div><strong>Email:</strong> ${esc(r.email || 'N/A')} · <strong>Phone:</strong> ${esc(r.phone || 'N/A')}</div>
+        ` : ''}
+        ${m ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--bd)"><strong>Team Account:</strong> @${esc(m.username)} (${esc(String(m.role || 'user').toUpperCase())}${m.teamRole ? ' · ' + esc(m.teamRole) : ''})</div>` : ''}
+      </div>`;
+    } catch (err) {
+      resEl.innerHTML = `<div style="padding:10px;border-radius:8px;background:rgba(255,77,109,.1);border:1px solid #ff4d6d;font-size:.84rem">Verification error: ${esc(err?.message || 'Unable to verify')}</div>`;
+    }
   }
 
   function bindModal() {
@@ -815,6 +876,7 @@
     };
     const qrBtn = document.getElementById('qr-start-btn');
     if (qrBtn) qrBtn.onclick = async () => {
+      try { window.ForceRacingNative?.requestCamera?.(); } catch {}
       const video = document.getElementById('qr-video');
       const statusEl = document.getElementById('qr-status');
       if (qrStream) { stopQrScanner(); video?.classList.remove('on'); qrBtn.textContent = 'Scan QR Code'; if (statusEl) statusEl.textContent = ''; return; }
@@ -847,6 +909,13 @@
         if (statusEl) statusEl.textContent = 'Camera permission denied or unavailable.';
       }
     };
+    const qrManualBtn = document.getElementById('qr-manual-btn');
+    const qrManualIn = document.getElementById('qr-manual-in');
+    if (qrManualBtn && qrManualIn) {
+      const runManual = () => { const v = qrManualIn.value.trim(); if (v) showQrResult(v); };
+      qrManualBtn.onclick = runManual;
+      qrManualIn.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); runManual(); } };
+    }
     const qrFile = document.getElementById('qr-file-in');
     if (qrFile) qrFile.onchange = async (e) => {
       const file = e.target.files?.[0];

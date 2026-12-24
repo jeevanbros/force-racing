@@ -76,7 +76,7 @@ export async function adminApi(request, env, ctx) {
     }
     if (method === 'PATCH') {
       const data = parseJSON(await readBody(request, 10000));
-      if (!['new', 'in_progress', 'resolved', 'spam'].includes(data.status)) throw new HttpError(400, 'Choose a valid status.');
+      if (!['new', 'in_progress', 'shortlisted', 'selected', 'rejected', 'resolved', 'spam'].includes(data.status)) throw new HttpError(400, 'Choose a valid status.');
       const notes = string(data.notes, 'Notes', 5000);
       await stmt(env, 'UPDATE submissions SET status=?,notes=?,updated_at=? WHERE id=?', data.status, notes, now(), record.id).run();
       return json({ ok: true });

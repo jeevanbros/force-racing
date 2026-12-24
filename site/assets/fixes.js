@@ -100,7 +100,10 @@
       '<div class="wrap hero-countdown-inner">' +
         '<div class="hero-countdown-copy">' +
           '<span class="eyebrow" style="margin-bottom:0">Next milestone</span>' +
-          '<p class="hero-countdown-title">Supra 2027 event.</p>' +
+          '<div class="hero-countdown-title-row">' +
+            '<p class="hero-countdown-title">Supra 2027 event.</p>' +
+            '<a class="hero-fuel-link" href="/support"><span class="hero-fuel-dot" aria-hidden="true"></span><span>Fuel Up</span><span class="hero-fuel-arrow" aria-hidden="true">→</span></a>' +
+          '</div>' +
         '</div>' +
         '<div class="hero-countdown-grid" role="timer" aria-label="Time remaining until Supra 2027 event">' +
           '<div class="hero-cd-cell"><span class="hero-cd-val" data-hcd="d">--</span><span class="hero-cd-unit">Days</span></div>' +
@@ -134,5 +137,50 @@
     document.addEventListener("DOMContentLoaded", initHeroCountdown);
   } else {
     initHeroCountdown();
+  }
+})();
+
+(function () {
+  function initTeamCursorZoom() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var cards = document.querySelectorAll(".builder-card, .leader-card");
+    if (!cards.length) return;
+    cards.forEach(function (card) {
+      var raf = 0;
+      card.addEventListener("pointerenter", function () {
+        card.style.transitionDelay = "0s";
+      });
+      card.addEventListener("pointermove", function (e) {
+        if (raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(function () {
+          var rect = card.getBoundingClientRect();
+          var px = (e.clientX - rect.left) / rect.width;
+          var py = (e.clientY - rect.top) / rect.height;
+          var dx = px - 0.5;
+          var dy = py - 0.5;
+          card.classList.add("is-cursor-active");
+          card.style.setProperty("--mx", (px * 100).toFixed(1) + "%");
+          card.style.setProperty("--my", (py * 100).toFixed(1) + "%");
+          card.style.setProperty("--rx", (-dy * 7).toFixed(2) + "deg");
+          card.style.setProperty("--ry", (dx * 7).toFixed(2) + "deg");
+          card.style.setProperty("--tx", (dx * 6).toFixed(1) + "px");
+          card.style.setProperty("--ty", (dy * 6).toFixed(1) + "px");
+        });
+      });
+      card.addEventListener("pointerleave", function () {
+        if (raf) cancelAnimationFrame(raf);
+        card.classList.remove("is-cursor-active");
+        card.style.removeProperty("--rx");
+        card.style.removeProperty("--ry");
+        card.style.removeProperty("--tx");
+        card.style.removeProperty("--ty");
+      });
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTeamCursorZoom);
+  } else {
+    initTeamCursorZoom();
   }
 })();

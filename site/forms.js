@@ -1,6 +1,6 @@
 /* Public forms: same-origin API with Google Apps Script fallback. No API secrets. */
 (() => {
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby_SUGD_DUlRus8vwu0opZ328vmvMI1tD4-Cu0HASQ5T5UWe4lCnnwVCvW8dJ1hn4re/exec';
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw-uu5e2HBB68YUcWNzLdClyPEOQQ2ZYLMFxwIrbLwI4KeR4344pSaccMLlqdQIBx_l/exec';
   const forms = [...document.querySelectorAll('[data-form]')];
   const states = new Map(forms.map(form => [form, { enabled: true, busy: false, key: null, token: '', widget: null }]));
   const statusTimers = new WeakMap();
@@ -222,11 +222,22 @@
             : `A confirmation email has been queued for <strong>${safeEmail}</strong>. Your trackside credential is ready below.`;
           status(form, `<strong>🏁 ON-SPOT REGISTRATION CONFIRMED!</strong><br>Your Official Pilot Pass: <span style="font-family:monospace;font-size:1.3rem;color:#00f0ff;font-weight:900;">${safeRef}</span><br>${emailMsg}<div style="margin-top:12px;"><a class="btn" href="${verifyLink}" style="display:inline-block;background:#00f0ff;color:#000;font-weight:800;padding:10px 18px;border-radius:4px;text-decoration:none;">Open Pass Checker &amp; Trackside Pass &rarr;</a></div>`, 'success', true);
         } else if (form.dataset.form === 'recruitment') {
-          status(form, 'Application transmitted.', 'success', false, 1000);
+          status(
+            form,
+            `<strong>Transmission sent.</strong><br>Reference ID: <strong style="font-family:monospace;font-size:1.05em;letter-spacing:0.06em;">${safeRef}</strong><br><span style="opacity:0.8;font-size:0.9em;">Save this ID for your interview and future correspondence.</span>`,
+            'success',
+            true
+          );
         } else {
-          const summaryMsg = safeMessage || 'Your enquiry has been received. The Force Racing management team will follow up promptly.';
-          const autoHideMs = ['sponsor', 'donate', 'contact'].includes(form.dataset.form) ? 1000 : 0;
-          status(form, `${summaryMsg} Reference: <strong>${safeRef}</strong>.`, 'success', true, autoHideMs);
+          const summaryMsg = safeMessage || (form.dataset.form === 'sponsor' || form.dataset.form === 'donate'
+            ? 'Transmission sent. Thank you for sponsoring Force Racing.'
+            : 'Transmission sent. Thank you for contacting Force Racing.');
+          status(
+            form,
+            `<strong>${summaryMsg}</strong><br>Reference ID: <strong style="font-family:monospace;font-size:1.05em;letter-spacing:0.06em;">${safeRef}</strong>`,
+            'success',
+            true
+          );
         }
       } else if (apiError) {
         status(form, escapeHtml(apiError), 'error', true);
@@ -244,6 +255,7 @@
       const select = document.getElementById('sponsor-tier');
       if (select) select.value = tier;
       const slug = tier.toLowerCase().includes('title') ? 'title' :
+                   tier.toLowerCase().includes('platinum') ? 'platinum' :
                    tier.toLowerCase().includes('gold') ? 'gold' :
                    tier.toLowerCase().includes('silver') ? 'silver' :
                    tier.toLowerCase().includes('bronze') ? 'bronze' : 'custom';
@@ -252,16 +264,19 @@
       const eyebrow = formSection.querySelector('.form-heading .eyebrow');
       if (heading && eyebrow) {
         if (slug === 'title') {
-          eyebrow.textContent = '👑 VIP Executive Partnership // Exclusive Protocol';
+          eyebrow.textContent = '👑 VIP Executive Partnership // > ₹2 Lakh';
           heading.innerHTML = 'PARTNER WITH<br><span style="color:#ff1801;text-shadow:0 0 20px rgba(255,24,1,0.6)">TITLE VIP.</span>';
+        } else if (slug === 'platinum') {
+          eyebrow.textContent = '💎 Premier Platinum Partner // Up to ₹2 Lakh';
+          heading.innerHTML = 'PARTNER WITH<br><span style="color:#7dd3fc;text-shadow:0 0 20px rgba(125,211,252,0.5)">PLATINUM TIER.</span>';
         } else if (slug === 'gold') {
-          eyebrow.textContent = '🏆 Championship Gold Partner // Aerodynamics Suite';
+          eyebrow.textContent = '🏆 Championship Gold Partner // Up to ₹1.25 Lakh';
           heading.innerHTML = 'PARTNER WITH<br><span style="color:#ffd700;text-shadow:0 0 20px rgba(255,215,0,0.5)">GOLD TIER.</span>';
         } else if (slug === 'silver') {
-          eyebrow.textContent = '⚡ Championship Silver Partner // Chassis Suite';
+          eyebrow.textContent = '⚡ Championship Silver Partner // Up to ₹75K';
           heading.innerHTML = 'PARTNER WITH<br><span style="color:#e0e0e0;text-shadow:0 0 20px rgba(220,220,220,0.5)">SILVER TIER.</span>';
         } else if (slug === 'bronze') {
-          eyebrow.textContent = '🛡️ Grassroots Patron Partner // Team Foundation';
+          eyebrow.textContent = '🛡️ Grassroots Patron Partner // Up to ₹35K';
           heading.innerHTML = 'PARTNER WITH<br><span style="color:#cd7f32;text-shadow:0 0 20px rgba(205,127,50,0.5)">BRONZE TIER.</span>';
         } else if (tier.toLowerCase().includes('technical') || tier.toLowerCase().includes('in-kind')) {
           eyebrow.textContent = '⚙️ Technical Collaboration // In-Kind Engineering';
@@ -277,11 +292,16 @@
 
   function getSubsystemSlug(val) {
     const v = String(val || '').toLowerCase();
-    if (v.includes('powertrain') || v.includes('engine')) return 'powertrain';
-    if (v.includes('aero') || v.includes('chassis')) return 'aero';
-    if (v.includes('dynamics') || v.includes('suspension')) return 'dynamics';
-    if (v.includes('telemetry') || v.includes('electronics') || v.includes('daq')) return 'telemetry';
+    if (v.includes('powertrain') || v.includes('drivetrain') || v.includes('engine')) return 'powertrain';
+    if (v.includes('suspension')) return 'suspension';
+    if (v.includes('chassis')) return 'chassis';
+    if (v.includes('steering')) return 'steering';
+    if (v.includes('brake')) return 'brakes';
+    if (v.includes('electronics') || v.includes('telemetry') || v.includes('daq')) return 'electronics';
+    if (v.includes('aero')) return 'aero';
     if (v.includes('pr') || v.includes('media')) return 'pr';
+    if (v.includes('recruitment')) return 'recruitment';
+    if (v.includes('finance')) return 'finance';
     return '';
   }
 

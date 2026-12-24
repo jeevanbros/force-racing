@@ -8,13 +8,15 @@
       toggle.setAttribute('aria-expanded', 'false');
       toggle.textContent = 'Menu +';
       nav.dataset.open = 'false';
+      document.body.classList.remove('menu-open');
       if (returnFocus) toggle.focus();
     };
     toggle.addEventListener('click', () => {
       const open = toggle.getAttribute('aria-expanded') !== 'true';
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? 'Close −' : 'Menu +';
+      toggle.textContent = open ? 'Close ✕' : 'Menu +';
       nav.dataset.open = String(open);
+      document.body.classList.toggle('menu-open', open);
     });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') close(true);
@@ -184,12 +186,26 @@
     updateThemeUI(current);
   };
 
-  const toggleTheme = () => {
-    const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-    const next = current === 'light' ? 'dark' : 'light';
+  const applyTheme = (next) => {
     document.documentElement.setAttribute('data-theme', next);
     try { localStorage.setItem('force_theme', next); } catch(e) {}
     updateThemeUI(next);
+  };
+
+  const toggleTheme = () => {
+    const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    const next = current === 'light' ? 'dark' : 'light';
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reduce) {
+      applyTheme(next);
+      return;
+    }
+    const rootEl = document.documentElement;
+    const radius = Math.ceil(Math.hypot(window.innerWidth, window.innerHeight));
+    rootEl.style.setProperty('--tr', `${radius}px`);
+    rootEl.classList.add('fr-theme-vt');
+    document.startViewTransition(() => applyTheme(next))
+      .finished.finally(() => rootEl.classList.remove('fr-theme-vt'));
   };
 
   document.addEventListener('click', e => {

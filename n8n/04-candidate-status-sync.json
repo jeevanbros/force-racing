@@ -1,5 +1,5 @@
 {
-  "name": "Force Racing — 04 Candidate Status Sync (Shortlist / Select / Reject -> Google Sheets)",
+  "name": "Force Racing — 04 Master Sheet Sync (New Submissions + Status Updates)",
   "nodes": [
     {
       "parameters": {
@@ -8,7 +8,7 @@
         "responseMode": "onReceived"
       },
       "id": "status-webhook",
-      "name": "Status Webhook",
+      "name": "Lead & Status Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [200, 300]
@@ -19,14 +19,13 @@
           "string": [
             {
               "value1": "={{ $json.body.event }}",
-              "operation": "equals",
-              "value2": "submission.status_updated"
+              "operation": "isNotEmpty"
             }
           ]
         }
       },
-      "id": "is-status-update",
-      "name": "Is Status Update?",
+      "id": "has-event",
+      "name": "Has Valid Event?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
       "position": [440, 300]
@@ -34,36 +33,45 @@
     {
       "parameters": {
         "operation": "appendOrUpdate",
-        "documentId": { "value": "={{ $env.SPONSOR_SHEET_ID }}" },
-        "sheetName": { "value": "Submissions" },
+        "documentId": { "value": "={{ $env.MASTER_SHEET_ID || $env.SPONSOR_SHEET_ID }}" },
+        "sheetName": { "value": "={{ $json.body.type === 'recruitment' ? 'Recruitment' : ($json.body.type === 'sponsor' || $json.body.type === 'donate') ? 'Sponsors' : 'Contacts' }}" },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
             "Reference": "={{ $json.body.reference }}",
-            "Type": "={{ $json.body.type }}",
+            "Force Racing ID": "={{ $json.body.recInfo?.forceRacingId || '' }}",
             "Name": "={{ $json.body.name }}",
+            "Contact Name": "={{ $json.body.name }}",
+            "Company / Organization": "={{ $json.body.organization }}",
             "Email": "={{ $json.body.email }}",
             "Phone": "={{ $json.body.phone }}",
-            "Organization": "={{ $json.body.organization }}",
-            "Status": "={{ $json.body.status }}",
-            "UpdatedAt": "={{ $json.body.updatedAt }}"
+            "Roll No & Branch": "={{ $json.body.organization }}",
+            "Year": "={{ $json.body.year || '' }}",
+            "Preferred Division": "={{ $json.body.tier || '' }}",
+            "Tier": "={{ $json.body.tier || '' }}",
+            "Subject": "={{ $json.body.organization || $json.body.tier || '' }}",
+            "Skills / Projects": "={{ $json.body.message || '' }}",
+            "Message / Scope": "={{ $json.body.message || '' }}",
+            "Message": "={{ $json.body.message || '' }}",
+            "Status": "={{ $json.body.status || 'New' }}",
+            "UpdatedAt": "={{ $json.body.updatedAt || $json.body.createdAt }}"
           },
           "matchingColumns": ["Reference"]
         }
       },
       "id": "update-sheet-status",
-      "name": "Update Google Sheets Status",
+      "name": "Sync Force Racing Master Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [700, 260]
     }
   ],
   "connections": {
-    "Status Webhook": {
-      "main": [[{ "node": "Is Status Update?", "type": "main", "index": 0 }]]
+    "Lead & Status Webhook": {
+      "main": [[{ "node": "Has Valid Event?", "type": "main", "index": 0 }]]
     },
-    "Is Status Update?": {
-      "main": [[{ "node": "Update Google Sheets Status", "type": "main", "index": 0 }], []]
+    "Has Valid Event?": {
+      "main": [[{ "node": "Sync Force Racing Master Sheet", "type": "main", "index": 0 }], []]
     }
   },
   "settings": { "executionOrder": "v1" }

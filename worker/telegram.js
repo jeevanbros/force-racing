@@ -1,6 +1,5 @@
 import { HttpError, now, stmt, rows, equal, secretReady, readBody, parseJSON, background, json } from './core.js';
 import { settings, saveSettings } from './settings.js';
-import { approveCheckerAccount, rejectCheckerAccount, escapeHtml } from './checker-auth.js';
 
 export async function send(env, chatId, text, options = {}) {
   if (env.LOCAL_DEV === 'true' && env.TELEGRAM_MOCK === 'true') {
@@ -115,6 +114,69 @@ export function buildSettingsCard(config) {
 }
 export function notificationText(submission) {
   if (!submission) return '';
+  let parsed = null;
+  if (submission.answers_json) {
+    try {
+      parsed = typeof submission.answers_json === 'string' ? JSON.parse(submission.answers_json) : submission.answers_json;
+    } catch {}
+  }
+
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.forceRacingId) {
+    const branchYear = parsed.year ? `${parsed.branch || ''} (${parsed.year})`.trim() : (parsed.branch || submission.organization || '');
+    return [
+      'NEW RECRUITMENT APPLICATION',
+      `Force Racing ID: ${parsed.forceRacingId}`,
+      `Ref ID: ${submission.reference || 'N/A'}`,
+      '',
+      `Name: ${submission.name || 'N/A'}`,
+      `Roll No: ${parsed.rollNo || submission.organization || 'N/A'}`,
+      `Branch / Year: ${branchYear || 'N/A'}`,
+      `Role Applied: ${parsed.role || parsed.tier || 'N/A'}`,
+      `Phone: ${submission.phone || 'N/A'}`,
+      `Email: ${submission.email || 'N/A'}`,
+      '',
+      'Statement:',
+      submission.message || 'N/A'
+    ].join('\n');
+  }
+
+  if (submission.type === 'sponsor' || submission.type === 'donate') {
+    const orgRaw = String(submission.organization || '').trim();
+    const parts = orgRaw.split(/\s*[·|,/\-]+\s*/).map(p => p.trim()).filter(Boolean);
+    const company = parts[0] || orgRaw || 'N/A';
+    const designation = parts[1] ? ` (${parts[1]})` : '';
+    const tierVal = (parsed && typeof parsed === 'object' && parsed.tier) ? parsed.tier : (submission.tier || 'General');
+    return [
+      'NEW SPONSORSHIP ENQUIRY',
+      `Ref ID: ${submission.reference || 'N/A'}`,
+      '',
+      `Contact: ${submission.name || 'N/A'}${designation}`,
+      `Company: ${company}`,
+      `Tier: ${tierVal}`,
+      `Phone: ${submission.phone || 'N/A'}`,
+      `Email: ${submission.email || 'N/A'}`,
+      '',
+      'Details:',
+      submission.message || 'N/A'
+    ].join('\n');
+  }
+
+  if (submission.type === 'contact') {
+    const subjectVal = submission.organization || submission.tier;
+    return [
+      'NEW CONTACT MESSAGE',
+      `Ref ID: ${submission.reference || 'N/A'}`,
+      '',
+      `Name: ${submission.name || 'N/A'}`,
+      ...(submission.phone ? [`Phone: ${submission.phone}`] : []),
+      `Email: ${submission.email || 'N/A'}`,
+      ...(subjectVal ? [`Subject: ${subjectVal}`] : []),
+      '',
+      'Message:',
+      submission.message || 'N/A'
+    ].join('\n');
+  }
+
   const lines = [
     `Force Racing • ${submission.reference || 'N/A'}`,
     `Type: ${submission.type || 'N/A'}`,
@@ -124,26 +186,23 @@ export function notificationText(submission) {
   for (const [label, key] of [['Name', 'name'], ['Email', 'email'], ['Phone', 'phone'], ['Organisation', 'organization'], ['Message', 'message']]) {
     if (submission[key]) lines.push(`${label}: ${submission[key]}`);
   }
-  if (submission.answers_json) {
-    try {
-      const parsed = typeof submission.answers_json === 'string' ? JSON.parse(submission.answers_json) : submission.answers_json;
-      if (Array.isArray(parsed)) {
-        lines.push('Google Form answers:');
-        for (const item of parsed) {
-          if (item && item.question && item.answer) {
-            lines.push(`${item.question}: ${item.answer}`);
-          }
-        }
-      } else if (parsed && typeof parsed === 'object') {
-        if (parsed.tier) lines.push(`Tier / Event: ${parsed.tier}`);
-        if (parsed.screenshotBase64 || parsed.screenshotUrl) lines.push('Payment Screenshot: Attached');
-        for (const [key, val] of Object.entries(parsed)) {
-          if (key !== 'screenshotBase64' && key !== 'screenshotUrl' && key !== 'tier' && typeof val !== 'object' && val) {
-            lines.push(`${key}: ${val}`);
-          }
+  if (parsed) {
+    if (Array.isArray(parsed)) {
+      lines.push('Google Form answers:');
+      for (const item of parsed) {
+        if (item && item.question && item.answer) {
+          lines.push(`${item.question}: ${item.answer}`);
         }
       }
-    } catch {}
+    } else if (typeof parsed === 'object') {
+      if (parsed.tier) lines.push(`Tier / Event: ${parsed.tier}`);
+      if (parsed.screenshotBase64 || parsed.screenshotUrl) lines.push('Payment Screenshot: Attached');
+      for (const [key, val] of Object.entries(parsed)) {
+        if (key !== 'screenshotBase64' && key !== 'screenshotUrl' && key !== 'tier' && typeof val !== 'object' && val) {
+          lines.push(`${key}: ${val}`);
+        }
+      }
+    }
   }
   lines.push('Request received only. Payment/participation requires team confirmation.');
   return lines.join('\n');
@@ -217,64 +276,6 @@ export async function webhook(request, env, ctx) {
     const recipient = await stmt(env, "SELECT status FROM recipients WHERE chat_id=?", chat).first();
     if (!recipient || recipient.status !== 'approved') {
       background(ctx, answerCallback(env, cb.id, 'Unauthorized: Admin approval required.'));
-      return json({ ok: true });
-    }
-
-    // Handle Pass Checker Access Approval / Denial
-    if (cb.data && (cb.data.startsWith('approve_access:') || cb.data.startsWith('approve_checker:'))) {
-      const token = cb.data.replace(/^(approve_access:|approve_checker:)/, '').trim();
-      let res;
-      try {
-        res = await approveCheckerAccount(env, token);
-      } catch (err) {
-        console.error('approveCheckerAccount error:', err);
-        background(ctx, answerCallback(env, cb.id, '❌ Internal error approving access.'));
-        return json({ ok: true });
-      }
-      if (!res || !res.ok) {
-        background(ctx, answerCallback(env, cb.id, '❌ Request not found or expired.'));
-        return json({ ok: true });
-      }
-      const toast = res.already
-        ? `Already approved! Password: ${res.password}`
-        : `✅ Approved ${res.account.name}! Password: ${res.password}`;
-      background(ctx, answerCallback(env, cb.id, toast));
-
-      const updatedText =
-        `✅ <b>PASSCHECKER ACCESS APPROVED</b> 🏁\n\n` +
-        `👤 <b>User:</b> ${escapeHtml(res.account.name)}\n` +
-        `📧 <b>Email:</b> <code>${escapeHtml(res.account.email)}</code>\n` +
-        `🔑 <b>Assigned Password:</b> <code>${res.password}</code>`;
-      if (cb.message?.message_id) {
-        background(ctx, editMessage(env, chat, cb.message.message_id, updatedText, { inline_keyboard: [] }));
-      }
-      return json({ ok: true });
-    }
-
-    if (cb.data && (cb.data.startsWith('deny_access:') || cb.data.startsWith('deny_checker:'))) {
-      const token = cb.data.replace(/^(deny_access:|deny_checker:)/, '').trim();
-      let res;
-      try {
-        res = await rejectCheckerAccount(env, token);
-      } catch (err) {
-        console.error('rejectCheckerAccount error:', err);
-        background(ctx, answerCallback(env, cb.id, '❌ Internal error denying access.'));
-        return json({ ok: true });
-      }
-      if (!res || !res.ok) {
-        background(ctx, answerCallback(env, cb.id, '❌ Request not found or expired.'));
-        return json({ ok: true });
-      }
-      background(ctx, answerCallback(env, cb.id, `❌ Access Denied for ${res.account.name}`));
-
-      const updatedText =
-        `❌ <b>PASSCHECKER ACCESS DENIED</b>\n\n` +
-        `👤 <b>User:</b> ${escapeHtml(res.account.name)}\n` +
-        `📧 <b>Email:</b> <code>${escapeHtml(res.account.email)}</code>\n` +
-        `<i>Status: Denied by Administrator via Telegram.</i>`;
-      if (cb.message?.message_id) {
-        background(ctx, editMessage(env, chat, cb.message.message_id, updatedText, { inline_keyboard: [] }));
-      }
       return json({ ok: true });
     }
 

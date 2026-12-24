@@ -73,7 +73,7 @@ header.fr-hide, .site-header.fr-hide { transform: translateY(-100%); }
 /* nav links: red underline slides in */
 nav a { position: relative; }
 nav a::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px;
+  content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px;
   background: var(--fr-red); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--fr-ease);
 }
 nav a:hover::after, nav a[aria-current="page"]::after, nav a.active::after { transform: scaleX(1); }

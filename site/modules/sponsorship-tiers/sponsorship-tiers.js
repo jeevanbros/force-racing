@@ -12,37 +12,46 @@
       id: 'title',
       name: 'Title Partner',
       displayName: 'TITLE VIP',
-      eyebrow: 'EXCLUSIVE // 1 SLOT',
+      eyebrow: 'EXCLUSIVE // > ₹2 LAKH',
       color: '#d9231d',
       allocation: '100%',
-      focusArea: 'Aero & Driver Suits'
+      focusArea: 'Expo, Helmet & Full Suite'
+    },
+    platinum: {
+      id: 'platinum',
+      name: 'Platinum Partner',
+      displayName: 'PLATINUM PARTNER',
+      eyebrow: 'PREMIER // UP TO ₹2 LAKH',
+      color: '#7dd3fc',
+      allocation: '90%',
+      focusArea: 'Exhibition & Event Web'
     },
     gold: {
       id: 'gold',
       name: 'Gold Partner',
       displayName: 'GOLD PARTNER',
-      eyebrow: 'MOST POPULAR',
+      eyebrow: 'MOST POPULAR // UP TO ₹1.25 LAKH',
       color: '#ffd700',
-      allocation: '80%',
-      focusArea: 'Rear Wing & Livery'
+      allocation: '75%',
+      focusArea: 'Event Web & Campus Stalls'
     },
     silver: {
       id: 'silver',
       name: 'Silver Partner',
       displayName: 'SILVER PARTNER',
-      eyebrow: 'AERODYNAMICS',
+      eyebrow: 'CORE // UP TO ₹75K',
       color: '#e0e0e0',
       allocation: '60%',
-      focusArea: 'Chassis & Sidepods'
+      focusArea: 'Stalls, Banners & Car'
     },
     bronze: {
       id: 'bronze',
       name: 'Bronze Partner',
       displayName: 'BRONZE PARTNER',
-      eyebrow: 'GRASSROOTS FOUNDATION',
+      eyebrow: 'SUPPORTER // UP TO ₹35K',
       color: '#cd7f32',
       allocation: '40%',
-      focusArea: 'Chassis Patron Decal'
+      focusArea: 'Car, Apparel & Media'
     }
   };
 
@@ -55,6 +64,7 @@
     if (card.dataset.tier) return card.dataset.tier.toLowerCase();
     const text = card.textContent.toLowerCase();
     if (card.classList.contains('title-tier') || text.includes('title')) return 'title';
+    if (card.classList.contains('platinum-tier') || text.includes('platinum')) return 'platinum';
     if (card.classList.contains('featured-tier') || text.includes('gold')) return 'gold';
     if (text.includes('silver')) return 'silver';
     if (text.includes('bronze')) return 'bronze';
@@ -123,22 +133,18 @@
     cards.forEach(card => {
       const cardTierId = card.getAttribute('data-tier');
       const isTarget = cardTierId === tierId;
-      const pill = card.querySelector('.fr-tier-active-pill');
 
       if (isTarget) {
         card.classList.add('is-selected');
         card.setAttribute('aria-checked', 'true');
         card.setAttribute('tabindex', '0');
-        if (pill) pill.textContent = 'PROTOCOL ENGAGED';
       } else {
         card.classList.remove('is-selected');
         card.setAttribute('aria-checked', 'false');
         card.setAttribute('tabindex', '-1');
-        if (pill) pill.textContent = 'SELECT PROTOCOL';
       }
     });
 
-    updateHud(tierId);
     syncWithForm(config, triggerScroll);
   }
 
@@ -204,8 +210,6 @@
     grid.setAttribute('role', 'radiogroup');
     grid.setAttribute('aria-label', 'Championship Partnership Tiers');
 
-    ensureHudBar(grid);
-
     const cards = grid.querySelectorAll('.tier-card');
     cards.forEach((card, index) => {
       const tierId = detectTierId(card);
@@ -222,15 +226,6 @@
         sheen.className = 'fr-tier-sheen';
         sheen.setAttribute('aria-hidden', 'true');
         card.appendChild(sheen);
-      }
-
-      // Inject active indicator pill if absent
-      if (!card.querySelector('.fr-tier-active-pill')) {
-        const pill = document.createElement('span');
-        pill.className = 'fr-tier-active-pill';
-        pill.setAttribute('aria-hidden', 'true');
-        pill.textContent = 'PROTOCOL ENGAGED';
-        card.appendChild(pill);
       }
 
       // Equal button styling
@@ -276,6 +271,7 @@
         const val = select.value.toLowerCase();
         let targetId = 'gold';
         if (val.includes('title')) targetId = 'title';
+        else if (val.includes('platinum')) targetId = 'platinum';
         else if (val.includes('gold')) targetId = 'gold';
         else if (val.includes('silver')) targetId = 'silver';
         else if (val.includes('bronze')) targetId = 'bronze';
@@ -283,12 +279,14 @@
       });
     }
 
-    // Check URL hash for direct deep-linking
+    // Check URL hash for direct deep-linking (otherwise keep proposal form hidden until a tier is clicked)
     const hash = window.location.hash.toLowerCase();
     if (hash.includes('bronze')) selectTier('bronze', false);
     else if (hash.includes('silver')) selectTier('silver', false);
+    else if (hash.includes('platinum')) selectTier('platinum', false);
+    else if (hash.includes('gold')) selectTier('gold', false);
     else if (hash.includes('title') || hash.includes('vip')) selectTier('title', false);
-    else selectTier('gold', false); // Default active tier
+    else if (cards.length) cards[0].setAttribute('tabindex', '0');
   }
 
   // Public API

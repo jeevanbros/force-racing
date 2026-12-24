@@ -1,10 +1,12 @@
 import { HttpError, now, hmac, equal, sha, stmt, rows, random, string, email, readBody, parseJSON, sameOrigin, rate, json } from './core.js';
 import { settings, saveSettings } from './settings.js';
-import { WHATSAPP_COMMUNITY_URL, isRecruitmentSubmission, parseAnswersObj, buildWhatsAppLeadLink } from './whatsapp.js';
+import { WHATSAPP_COMMUNITY_URL, isRecruitmentSubmission, parseAnswersObj, formatWhatsAppPhone, buildWhatsAppLeadLink } from './whatsapp.js';
+import { buildShortlistedEmailHtml, sendViaResend } from './submissions.js';
 
 const REPLY_KB = [
-  ['/status', '/settings', '/submissions'],
-  ['/whatsapp', '/email', '/help']
+  ['/start', '/status', '/settings'],
+  ['/submissions', '/members', '/recruitment'],
+  ['/sponsors', '/contact', '/help']
 ];
 
 async function hashPass(password, saltHex) {
@@ -92,10 +94,10 @@ async function ensureDefaultThread(env, userId, isAdmin = false) {
   let th = await stmt(env, 'SELECT * FROM bot_threads WHERE user_id=? ORDER BY created_at ASC LIMIT 1', userId).first();
   if (!th) {
     const id = crypto.randomUUID(), t = now();
-    await stmt(env, 'INSERT INTO bot_threads(id,user_id,title,created_at,updated_at) VALUES(?,?,?,?,?)', id, userId, 'Force Racing Feed', t, t).run();
+    await stmt(env, 'INSERT INTO bot_threads(id,user_id,title,created_at,updated_at) VALUES(?,?,?,?,?)', id, userId, 'Force Racing', t, t).run();
     const welcomeText = isAdmin
-      ? 'Welcome to **Force Racing Bot**.\nAll website submissions (Recruitment, Sponsors, Inquiries) arrive here in real time.\n\nType `/` or tap a command below to get started.'
-      : 'Welcome to **Force Racing Bot**.\nSaved updates and team announcements appear here. Commands and deletion are restricted to admin.';
+      ? 'Welcome to **Force Racing**.\nAll website submissions (Recruitment, Sponsors, Inquiries) arrive here in real time.\n\nType `/` or tap a command below to get started.'
+      : 'Welcome to **Force Racing**.\nSaved updates and team announcements appear here. Commands and deletion are restricted to admin.';
     await stmt(env, 'INSERT INTO bot_messages(id,thread_id,sender,text,reply_keyboard,created_at) VALUES(?,?,?,?,?,?)',
       crypto.randomUUID(), id, 'bot',
       welcomeText,
@@ -157,13 +159,12 @@ function formatBotSubmission(sub, statusLabel = 'New') {
   }
 
   const inline = [];
-  const waUrl = buildWhatsAppLeadLink(sub);
+  const waUrl = buildWhatsAppLeadLink(sub, statusLabel);
   if (waUrl) inline.push([{ text: 'Send WhatsApp Invitation', url: waUrl }]);
   if (isRec) {
     inline.push([
       { text: statusLabel === 'Shortlisted' ? '✓ Shortlisted' : 'Shortlist', callback_data: `sub_status:${sub.id}:shortlisted` },
-      { text: statusLabel === 'Selected' ? '✓ Selected' : 'Select', callback_data: `sub_status:${sub.id}:selected` },
-      { text: statusLabel === 'Rejected' ? '✓ Rejected' : 'Reject', callback_data: `sub_status:${sub.id}:rejected` }
+      { text: statusLabel === 'Selected' ? '✓ Selected' : 'Select', callback_data: `sub_status:${sub.id}:selected` }
     ]);
   } else {
     inline.push([
@@ -307,7 +308,7 @@ export async function dispatchToOwnBot(env, record) {
     }
     if (adminIds.length) {
       await sendWebPushAlerts(env, adminIds);
-      await sendFcmAlerts(env, adminIds, 'Force Racing Bot', text.replace(/[*`]/g, '').slice(0, 140));
+      await sendFcmAlerts(env, adminIds, 'Force Racing', text.replace(/[*`]/g, '').slice(0, 140));
     }
   } catch (err) {
     console.error('OwnBot dispatch failed:', err && err.message ? err.message : err);
@@ -343,7 +344,7 @@ export async function dispatchDeploymentToBot(env, details = {}) {
       await stmt(env, 'UPDATE bot_threads SET updated_at=? WHERE id=?', t, th.id).run();
     }
     await sendWebPushAlerts(env, targets.map(u => u.id));
-    await sendFcmAlerts(env, targets.map(u => u.id), 'Force Racing Bot', text.replace(/[*`]/g, '').slice(0, 140));
+    await sendFcmAlerts(env, targets.map(u => u.id), 'Force Racing', text.replace(/[*`]/g, '').slice(0, 140));
   } catch (err) {
     console.error('Deployment bot dispatch failed:', err && err.message ? err.message : err);
   }
@@ -391,14 +392,14 @@ async function processBotTurn(env, user, threadId, userText) {
       await stmt(env, 'DELETE FROM bot_user_states WHERE user_id=?', user.id).run();
       return { text: `Team email updated to \`${nextEmail}\`.`, inline: null };
     } catch (e) {
-      return { text: `Invalid email address. Please enter a valid email or send \`/clear\` to cancel.`, inline: null };
+      return { text: `Invalid email address. Please enter a valid email or run another command like \`/start\` to cancel.`, inline: null };
     }
   }
 
   if (lower === '/start' || lower === '/help') {
     await stmt(env, 'DELETE FROM bot_user_states WHERE user_id=?', user.id).run();
     return {
-      text: '**Available Commands**\n• `/status` — System & D1 submission summary\n• `/settings` — Toggle Forms, Email & Campaign\n• `/submissions` — Latest 5 submissions\n• `/members` — Registered members list\n• `/recruitment` · `/sponsors` · `/contact` — Filter by form\n• `/whatsapp` — Open Force Racing WhatsApp Community\n• `/email <addr>` — Update team email\n• `/clear` — Clear active state',
+      text: '**Available Commands**\n• `/start` — Command overview\n• `/status` — System & D1 submission summary\n• `/settings` — Toggle Forms, Email & Campaign\n• `/submissions` — Total submissions & latest entries\n• `/members` — All signed-up & logged-in members\n• `/recruitment` — Total recruitments (Shortlist & Select)\n• `/shortlist` — View or shortlist candidates\n• `/select` — View or select candidates\n• `/sponsors` — Sponsorship enquiries & status\n• `/contact` — Contact enquiries & status\n• `/whatsapp` — Force Racing WhatsApp Community\n• `/email <addr>` — Update team email',
       inline: null
     };
   }
@@ -411,11 +412,6 @@ async function processBotTurn(env, user, threadId, userText) {
         { text: 'WhatsApp Web', url: 'https://web.whatsapp.com' }
       ]]
     };
-  }
-
-  if (lower === '/clear') {
-    await stmt(env, 'DELETE FROM bot_user_states WHERE user_id=?', user.id).run();
-    return { text: 'State cleared. Ready for commands.', inline: null };
   }
 
   if (lower === '/status') {
@@ -432,20 +428,173 @@ async function processBotTurn(env, user, threadId, userText) {
     return await buildSettingsReply(env);
   }
 
-  if (['/recruitment', '/sponsors', '/contact'].includes(lower)) {
-    if (user.role !== 'admin') return { text: 'Admin role required to filter submissions.', inline: null };
-    const filterSql = lower === '/recruitment' ? "type='recruitment'" : lower === '/sponsors' ? "type IN ('sponsor','donate')" : "type='contact'";
-    const list = await rows(env, `SELECT * FROM submissions WHERE ${filterSql} ORDER BY created_at DESC LIMIT 10`);
-    if (!list.length) return { text: `No ${lower.slice(1)} submissions yet.`, inline: null };
-    const summary = list.map(s => `• \`${s.reference}\` — **${s.name || 'N/A'}** (${s.status}) · ${s.phone || 'N/A'}`).join('\n');
-    return { text: `**Latest ${lower.slice(1).toUpperCase()} (${list.length})**\n${summary}`, inline: null };
+  if (lower === '/recruitment' || lower.startsWith('/shortlist') || lower.startsWith('/select')) {
+    if (user.role !== 'admin') return { text: 'Admin role required to manage recruitment.', inline: null };
+    const allSubs = await rows(env, 'SELECT * FROM submissions ORDER BY created_at DESC');
+    const recList = (allSubs || []).filter(isRecruitmentSubmission);
+
+    if (lower.startsWith('/shortlist ') || lower.startsWith('/select ')) {
+      const targetStatus = lower.startsWith('/shortlist ') ? 'shortlisted' : 'selected';
+      const targetLabel = targetStatus === 'shortlisted' ? 'Shortlisted' : 'Selected';
+      const q = cmd.split(/\s+/).slice(1).join(' ').trim().toLowerCase();
+      const match = recList.find(s => {
+        const ans = parseAnswersObj(s.answers_json);
+        return String(s.reference || '').toLowerCase() === q ||
+          String(ans.forceRacingId || '').toLowerCase() === q ||
+          String(s.name || '').toLowerCase().includes(q);
+      });
+      if (!match) return { text: `No recruitment candidate found matching \`${q}\`.`, inline: null };
+      await stmt(env, 'UPDATE submissions SET status=?,updated_at=? WHERE id=?', targetStatus, now(), match.id).run();
+      await syncSubmissionStatusExternal(env, { ...match, status: targetStatus }, targetLabel);
+      const ans = parseAnswersObj(match.answers_json);
+      const waUrl = buildWhatsAppLeadLink({ ...match, tier: ans.tier || '' }, targetLabel);
+      return {
+        text: `**Candidate Marked ${targetLabel}**\n• **Name:** ${match.name || 'N/A'}\n• **Force Racing ID:** \`${ans.forceRacingId || match.reference}\`\n• **Role:** ${ans.role || ans.tier || 'N/A'}\n• **Email:** ${match.email || 'N/A'}`,
+        inline: waUrl ? [[{ text: `Send ${targetLabel} WhatsApp`, url: waUrl }]] : null
+      };
+    }
+
+    if (lower === '/shortlist' || lower === '/shortlisted' || lower === '/select' || lower === '/selected') {
+      const want = (lower === '/shortlist' || lower === '/shortlisted') ? 'shortlisted' : 'selected';
+      const wantLabel = want === 'shortlisted' ? 'Shortlisted' : 'Selected';
+      const filtered = recList.filter(s => String(s.status || '').toLowerCase() === want);
+      if (!filtered.length) {
+        return {
+          text: `**${wantLabel} Candidates (0)**\nNo candidates are currently marked **${wantLabel}**.`,
+          inline: [[
+            { text: 'Shortlisted', callback_data: 'cmd:/shortlist' },
+            { text: 'Selected', callback_data: 'cmd:/select' }
+          ]]
+        };
+      }
+      const lines = filtered.slice(0, 15).map(s => {
+        const ans = parseAnswersObj(s.answers_json);
+        const frId = ans.forceRacingId || s.reference;
+        return `• \`${frId}\` — **${s.name || 'N/A'}** · ${ans.role || ans.tier || 'Team'} · ${s.phone || 'N/A'} · ${s.email || 'N/A'}`;
+      }).join('\n');
+      const waBtns = filtered.slice(0, 5).map(s => {
+        const ans = parseAnswersObj(s.answers_json);
+        const url = buildWhatsAppLeadLink({ ...s, tier: ans.tier || '' }, wantLabel);
+        return url ? [{ text: `WhatsApp: ${s.name || s.reference}`, url }] : null;
+      }).filter(Boolean);
+      return {
+        text: `**${wantLabel} Candidates (${filtered.length})**\n${lines}`,
+        inline: [
+          ...waBtns,
+          [
+            { text: 'Shortlisted', callback_data: 'cmd:/shortlist' },
+            { text: 'Selected', callback_data: 'cmd:/select' }
+          ]
+        ]
+      };
+    }
+
+    const shortlistedCount = recList.filter(s => s.status === 'shortlisted').length;
+    const selectedCount = recList.filter(s => s.status === 'selected').length;
+    const newCount = recList.filter(s => !s.status || s.status === 'new').length;
+    if (!recList.length) {
+      return {
+        text: '**Total Recruitments: 0**\nNo recruitment applications yet.',
+        inline: [[
+          { text: 'Shortlisted (0)', callback_data: 'cmd:/shortlist' },
+          { text: 'Selected (0)', callback_data: 'cmd:/select' }
+        ]]
+      };
+    }
+    const summary = recList.slice(0, 10).map(s => {
+      const ans = parseAnswersObj(s.answers_json);
+      return `• \`${ans.forceRacingId || s.reference}\` — **${s.name || 'N/A'}** (${s.status || 'new'}) · ${ans.role || ans.tier || 'N/A'}`;
+    }).join('\n');
+    return {
+      text: `**Total Recruitments: ${recList.length}**\n• New: **${newCount}** | Shortlisted: **${shortlistedCount}** | Selected: **${selectedCount}**\n\n**Recent Applications**\n${summary}`,
+      inline: [[
+        { text: `Shortlisted (${shortlistedCount})`, callback_data: 'cmd:/shortlist' },
+        { text: `Selected (${selectedCount})`, callback_data: 'cmd:/select' }
+      ]]
+    };
   }
+
+  if (lower.startsWith('/sponsors')) {
+    if (user.role !== 'admin') return { text: 'Admin role required to view sponsorships.', inline: null };
+    const filterArg = lower.split(/\s+/)[1] || '';
+    const allSponsors = await rows(env, "SELECT * FROM submissions WHERE type IN ('sponsor','donate') ORDER BY created_at DESC");
+    const total = (allSponsors || []).length;
+    const inProgCnt = (allSponsors || []).filter(s => s.status === 'in_progress').length;
+    const resCnt = (allSponsors || []).filter(s => s.status === 'resolved').length;
+    const list = filterArg ? (allSponsors || []).filter(s => s.status === filterArg) : (allSponsors || []);
+    if (!list.length) {
+      return {
+        text: `**Sponsorship Enquiries (Total: ${total})**\nNo sponsorship enquiries${filterArg ? ` with status **${filterArg}**` : ''} yet.`,
+        inline: [[
+          { text: `In Progress (${inProgCnt})`, callback_data: 'cmd:/sponsors in_progress' },
+          { text: `Resolved (${resCnt})`, callback_data: 'cmd:/sponsors resolved' },
+          { text: `All (${total})`, callback_data: 'cmd:/sponsors' }
+        ]]
+      };
+    }
+    const summary = list.slice(0, 10).map(s => {
+      const ans = parseAnswersObj(s.answers_json);
+      return `• \`${s.reference}\` — **${s.organization || s.name || 'N/A'}** (${ans.tier || 'General'}) · ${s.name || 'N/A'} · **${s.status || 'new'}** · ${s.phone || s.email || 'N/A'}`;
+    }).join('\n');
+    return {
+      text: `**Sponsorship Enquiries · Total: ${total}**\n• In Progress: **${inProgCnt}** | Resolved: **${resCnt}**\n\n${summary}`,
+      inline: [[
+        { text: `In Progress (${inProgCnt})`, callback_data: 'cmd:/sponsors in_progress' },
+        { text: `Resolved (${resCnt})`, callback_data: 'cmd:/sponsors resolved' },
+        { text: `All (${total})`, callback_data: 'cmd:/sponsors' }
+      ]]
+    };
+  }
+
+  if (lower.startsWith('/contact')) {
+    if (user.role !== 'admin') return { text: 'Admin role required to view contact enquiries.', inline: null };
+    const filterArg = lower.split(/\s+/)[1] || '';
+    const allContactsRaw = await rows(env, "SELECT * FROM submissions WHERE type='contact' ORDER BY created_at DESC");
+    const allContacts = (allContactsRaw || []).filter(s => !isRecruitmentSubmission(s));
+    const total = allContacts.length;
+    const inProgCnt = allContacts.filter(s => s.status === 'in_progress').length;
+    const resCnt = allContacts.filter(s => s.status === 'resolved').length;
+    const list = filterArg ? allContacts.filter(s => s.status === filterArg) : allContacts;
+    if (!list.length) {
+      return {
+        text: `**Contact Enquiries (Total: ${total})**\nNo contact enquiries${filterArg ? ` with status **${filterArg}**` : ''} yet.`,
+        inline: [[
+          { text: `In Progress (${inProgCnt})`, callback_data: 'cmd:/contact in_progress' },
+          { text: `Resolved (${resCnt})`, callback_data: 'cmd:/contact resolved' },
+          { text: `All (${total})`, callback_data: 'cmd:/contact' }
+        ]]
+      };
+    }
+    const summary = list.slice(0, 10).map(s => {
+      const ans = parseAnswersObj(s.answers_json);
+      const subj = s.organization || ans.tier || 'General';
+      return `• \`${s.reference}\` — **${s.name || 'N/A'}** (${subj}) · **${s.status || 'new'}** · ${s.phone || s.email || 'N/A'}`;
+    }).join('\n');
+    return {
+      text: `**Contact Enquiries · Total: ${total}**\n• In Progress: **${inProgCnt}** | Resolved: **${resCnt}**\n\n${summary}`,
+      inline: [[
+        { text: `In Progress (${inProgCnt})`, callback_data: 'cmd:/contact in_progress' },
+        { text: `Resolved (${resCnt})`, callback_data: 'cmd:/contact resolved' },
+        { text: `All (${total})`, callback_data: 'cmd:/contact' }
+      ]]
+    };
+  }
+
   if (lower === '/submissions') {
     if (user.role !== 'admin') return { text: 'Admin role required to view submissions.', inline: null };
-    const list = await rows(env, 'SELECT * FROM submissions ORDER BY created_at DESC LIMIT 5');
-    if (!list.length) return { text: 'No submissions in database yet.', inline: null };
-    const summary = list.map(s => `• \`${s.reference}\` — **${s.name || 'N/A'}** (${s.status})`).join('\n');
-    return { text: `**Latest 5 Submissions**\n${summary}`, inline: null };
+    const cnt = await stmt(env, 'SELECT COUNT(*) AS n FROM submissions').first();
+    const list = await rows(env, 'SELECT * FROM submissions ORDER BY created_at DESC');
+    const total = Number(cnt?.n ?? (list || []).length ?? 0);
+    if (!total && !(list || []).length) return { text: '**Total Submissions: 0**\nNo submissions in database yet.', inline: null };
+    const recCnt = (list || []).filter(isRecruitmentSubmission).length;
+    const spnCnt = (list || []).filter(s => s.type === 'sponsor' || s.type === 'donate').length;
+    const cntCnt = (list || []).filter(s => s.type === 'contact' && !isRecruitmentSubmission(s)).length;
+    const regCnt = (list || []).filter(s => s.type === 'registration' && !isRecruitmentSubmission(s)).length;
+    const summary = (list || []).slice(0, 5).map(s => `• \`${s.reference}\` — **${s.name || 'N/A'}** (${s.status})`).join('\n');
+    return {
+      text: `**Total Submissions: ${total}**\n• Recruitment: **${recCnt}** | Sponsors: **${spnCnt}** | Contact: **${cntCnt}** | Events: **${regCnt}**\n\n**Latest 5 Submissions**\n${summary}`,
+      inline: null
+    };
   }
 
   if (lower === '/members') {
@@ -480,9 +629,178 @@ async function processBotTurn(env, user, threadId, userText) {
   return { text: `Received: "${cmd}"\nUse \`/status\`, \`/settings\`, or \`/submissions\` to manage Force Racing.`, inline: null };
 }
 
+function buildCandidateExportItem(sub) {
+  const ans = parseAnswersObj(sub.answers_json);
+  const statusNorm = String(sub.status || 'new').toLowerCase();
+  const statusLabel = statusNorm === 'selected' ? 'Selected' : statusNorm === 'shortlisted' ? 'Shortlisted' : (sub.status || 'New');
+  const recInfo = {
+    forceRacingId: ans.forceRacingId || sub.reference || '',
+    rollNo: ans.rollNo || sub.organization || '',
+    branch: ans.branch || '',
+    year: ans.year || '',
+    role: ans.role || ans.tier || sub.tier || ''
+  };
+  const enriched = { ...sub, tier: recInfo.role, recInfo };
+  const whatsappPhone = formatWhatsAppPhone(sub.phone);
+  const whatsappUrl = buildWhatsAppLeadLink(enriched, statusLabel);
+  const emailSubject = statusNorm === 'selected'
+    ? `Congratulations! You Are Selected — ${recInfo.forceRacingId} | Force Racing`
+    : `Congratulations! You Are Shortlisted — ${recInfo.forceRacingId} | Force Racing`;
+  const emailHtml = buildShortlistedEmailHtml(enriched, recInfo, statusLabel);
+  const emailText = statusNorm === 'selected'
+    ? `Congratulations ${sub.name || ''}, you are officially SELECTED for Force Racing (${recInfo.role || 'Engineering Team'}). Force Racing ID: ${recInfo.forceRacingId}.`
+    : `Congratulations ${sub.name || ''}, you are SHORTLISTED for Force Racing (${recInfo.role || 'Engineering Team'}). Force Racing ID: ${recInfo.forceRacingId}.\n\nRequired Things to Bring for the Interview:\n- Updated Resume / CV (printed copy)\n- Previous Work & Technical Portfolio (mechanical fabrication, CAD models, automotive/SAE builds, electronics, or engineering projects)\n- Force Racing ID (${recInfo.forceRacingId}) & College ID card\n- Notebook & Pen`;
+  return {
+    id: sub.id,
+    reference: sub.reference || '',
+    forceRacingId: recInfo.forceRacingId,
+    name: sub.name || '',
+    email: sub.email || '',
+    phone: sub.phone || '',
+    whatsappPhone,
+    rollNo: recInfo.rollNo,
+    branch: recInfo.branch,
+    year: recInfo.year,
+    role: recInfo.role,
+    status: statusNorm,
+    statusLabel,
+    whatsappUrl,
+    emailSubject,
+    emailHtml,
+    emailText,
+    submittedAt: sub.submitted_at || '',
+    updatedAt: sub.updated_at || sub.created_at || 0
+  };
+}
+
+async function syncSubmissionStatusExternal(env, sub, statusLabel) {
+  const ans = parseAnswersObj(sub.answers_json);
+  const doFetch = env.__fetch || fetch;
+  const sheetsUrl = String(env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycbw-uu5e2HBB68YUcWNzLdClyPEOQQ2ZYLMFxwIrbLwI4KeR4344pSaccMLlqdQIBx_l/exec').trim();
+  const isRec = isRecruitmentSubmission(sub);
+  const effectiveType = isRec ? 'recruitment' : (sub.type || '');
+  const updatedAt12h = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+  }).format(new Date()).replace(/\b(am|pm)\b/i, m => m.toUpperCase());
+  const isShortlistOrSelect = isRec && (statusLabel === 'Shortlisted' || statusLabel === 'Selected');
+  const exp = isShortlistOrSelect ? buildCandidateExportItem({ ...sub, status: statusLabel.toLowerCase() }) : null;
+  const whatsappUrl = exp ? exp.whatsappUrl : buildWhatsAppLeadLink({ ...sub, tier: ans.tier || '' }, statusLabel);
+  let emailDispatched = false;
+  const tasks = [];
+
+  if (exp && sub.email) {
+    if (env.RESEND_API_KEY) {
+      emailDispatched = await sendViaResend(
+        env,
+        sub.email,
+        exp.emailSubject,
+        exp.emailHtml,
+        exp.emailText
+      );
+    }
+    if (!emailDispatched && sheetsUrl) {
+      tasks.push(doFetch(sheetsUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send_email',
+          recipientEmail: sub.email,
+          subject: exp.emailSubject,
+          htmlBody: exp.emailHtml,
+          message: exp.emailText
+        }),
+        signal: AbortSignal.timeout(8000)
+      }).then(r => { if (r && r.ok) emailDispatched = true; }).catch(() => {}));
+    }
+  }
+
+  if (sheetsUrl) {
+    tasks.push(doFetch(sheetsUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'update_status',
+        id: sub.id,
+        reference: sub.reference || '',
+        forceRacingId: ans.forceRacingId || '',
+        type: effectiveType,
+        status: statusLabel,
+        updatedAt: updatedAt12h
+      }),
+      signal: AbortSignal.timeout(8000)
+    }).catch(() => {}));
+  }
+  if (env.N8N_WEBHOOK_URL) {
+    const hdrs = { 'Content-Type': 'application/json' };
+    if (env.N8N_WEBHOOK_SECRET) hdrs['X-Force-Webhook-Secret'] = String(env.N8N_WEBHOOK_SECRET);
+    tasks.push(doFetch(String(env.N8N_WEBHOOK_URL).trim(), {
+      method: 'POST',
+      headers: hdrs,
+      body: JSON.stringify({
+        event: 'submission.status_updated',
+        id: sub.id,
+        reference: sub.reference || '',
+        type: effectiveType,
+        name: sub.name || '',
+        email: sub.email || '',
+        phone: sub.phone || '',
+        whatsappPhone: formatWhatsAppPhone(sub.phone),
+        whatsappUrl,
+        organization: sub.organization || '',
+        recInfo: ans.forceRacingId ? { forceRacingId: ans.forceRacingId, rollNo: ans.rollNo || '', branch: ans.branch || '', year: ans.year || '', role: ans.role || ans.tier || '' } : null,
+        emailSubject: exp ? exp.emailSubject : '',
+        emailHtml: exp ? exp.emailHtml : '',
+        status: statusLabel,
+        updatedAt: updatedAt12h
+      }),
+      signal: AbortSignal.timeout(8000)
+    }).catch(() => {}));
+  }
+  if (tasks.length) await Promise.allSettled(tasks);
+  return { whatsappUrl, emailDispatched };
+}
+
 export async function botApi(request, env) {
   const url = new URL(request.url), path = url.pathname, m = request.method;
   const noStore = { 'Cache-Control': 'no-store' };
+
+  if (path === '/api/bot/n8n/candidates' && m === 'GET') {
+    const secret = String(env.N8N_WEBHOOK_SECRET || '');
+    const provided = request.headers.get('X-Force-Webhook-Secret') || url.searchParams.get('secret') || '';
+    let authorized = Boolean(secret && provided && await equal(provided, secret));
+    if (!authorized) {
+      const authHdr = request.headers.get('Authorization') || '';
+      if (authHdr.startsWith('Bearer ')) {
+        try {
+          const jwtUser = await authUser(request, env);
+          if (jwtUser && jwtUser.role === 'admin') authorized = true;
+        } catch {}
+      }
+    }
+    if (!authorized) throw new HttpError(401, 'Unauthorized.');
+    const rawStatus = (url.searchParams.get('status') || 'shortlisted,selected').toLowerCase();
+    const wanted = new Set(rawStatus.split(',').map(s => s.trim()).filter(Boolean));
+    const allSubs = await rows(env, 'SELECT * FROM submissions ORDER BY updated_at DESC, created_at DESC');
+    const candidates = (allSubs || [])
+      .filter(s => isRecruitmentSubmission(s) && wanted.has(String(s.status || '').toLowerCase()))
+      .map(buildCandidateExportItem);
+
+    if ((url.searchParams.get('format') || '').toLowerCase() === 'csv') {
+      const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const header = ['Force Racing ID', 'Reference', 'Name', 'Email', 'Phone', 'WhatsApp', 'Roll No', 'Branch', 'Year', 'Role', 'Status', 'WhatsApp Link'].join(',');
+      const body = candidates.map(c => [c.forceRacingId, c.reference, c.name, c.email, c.phone, c.whatsappPhone, c.rollNo, c.branch, c.year, c.role, c.statusLabel, c.whatsappUrl].map(csvCell).join(',')).join('\n');
+      return new Response(`${header}\n${body}`, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="force-racing-shortlisted-selected.csv"',
+          'Cache-Control': 'no-store'
+        }
+      });
+    }
+    return json({ ok: true, count: candidates.length, statuses: Array.from(wanted), candidates }, 200, noStore);
+  }
 
   if (path === '/api/bot/notify' && m === 'POST') {
     const secret = String(env.N8N_WEBHOOK_SECRET || '');
@@ -490,7 +808,7 @@ export async function botApi(request, env) {
     if (!secret || !await equal(provided, secret)) throw new HttpError(401, 'Invalid webhook secret.');
     const d = parseJSON(await readBody(request, 16384));
     const text = string(d.text, 'Notification text', 4000, true);
-    const title = string(d.title || 'Force Racing Bot', 'Title', 120, false);
+    const title = string(d.title || 'Force Racing', 'Title', 120, false);
     const targets = await rows(env, "SELECT id FROM bot_users WHERE role='admin'");
     const t = now();
     for (const target of targets) {
@@ -575,9 +893,9 @@ export async function botApi(request, env) {
     await stmt(env, 'UPDATE bot_password_resets SET used=1 WHERE LOWER(email)=? AND used=0', addr).run();
     await stmt(env, 'INSERT INTO bot_password_resets(id,email,code_hash,expires_at,attempts,used,created_at) VALUES(?,?,?,?,0,0,?)',
       crypto.randomUUID(), addr, codeHash, t + 900, t).run();
-    const subject = 'Force Racing Bot — Password Reset Code';
-    const textMsg = 'Your Force Racing Bot password reset code is: ' + code + ' (valid for 15 minutes).';
-    const htmlBody = '<div style="font-family:Arial,sans-serif;padding:20px;background:#090b10;color:#fff;border-radius:10px"><h2 style="color:#ff1801;margin:0 0 10px">Force Racing Bot</h2><p>Use this verification code to reset your password (valid for 15 minutes):</p><div style="font-size:28px;font-weight:800;letter-spacing:6px;padding:14px 18px;background:#141822;border:1px solid #ff1801;border-radius:8px;display:inline-block">' + code + '</div></div>';
+    const subject = 'Force Racing — Password Reset Code';
+    const textMsg = 'Your Force Racing password reset code is: ' + code + ' (valid for 15 minutes).';
+    const htmlBody = '<div style="font-family:Arial,sans-serif;padding:20px;background:#090b10;color:#fff;border-radius:10px"><h2 style="color:#ff1801;margin:0 0 10px">Force Racing</h2><p>Use this verification code to reset your password (valid for 15 minutes):</p><div style="font-size:28px;font-weight:800;letter-spacing:6px;padding:14px 18px;background:#141822;border:1px solid #ff1801;border-radius:8px;display:inline-block">' + code + '</div></div>';
     const doFetch = env.__fetch || globalThis.fetch;
     if (typeof doFetch === 'function') {
       let sent = false;
@@ -601,7 +919,7 @@ export async function botApi(request, env) {
         } catch {}
       }
       if (!sent) {
-        const webhookUrl = env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycby_SUGD_DUlRus8vwu0opZ328vmvMI1tD4-Cu0HASQ5T5UWe4lCnnwVCvW8dJ1hn4re/exec';
+        const webhookUrl = env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycbw-uu5e2HBB68YUcWNzLdClyPEOQQ2ZYLMFxwIrbLwI4KeR4344pSaccMLlqdQIBx_l/exec';
         const res = await doFetch(webhookUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -681,7 +999,7 @@ export async function botApi(request, env) {
     const rawText = latest.text;
     const refMatch = rawText.match(/\*\*([A-Z0-9-]+)\*\*/);
     const summary = rawText.replace(/[*`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 180);
-    return json({ id: latest.id, title: 'Force Racing Bot', body: summary, reference: refMatch ? refMatch[1] : '' });
+    return json({ id: latest.id, title: 'Force Racing', body: summary, reference: refMatch ? refMatch[1] : '' });
   }
 
   if (path === '/api/bot/deploy-notify' && m === 'POST') {
@@ -887,46 +1205,110 @@ export async function botApi(request, env) {
       }
       return json({ ok: true, ...updated });
     }
+    if (cb.startsWith('cmd:')) {
+      const cmdText = cb.slice(4).trim();
+      const th = await ensureDefaultThread(env, user.id, true);
+      const reply = await processBotTurn(env, user, th.id, cmdText);
+      const t = now();
+      await stmt(env, 'INSERT INTO bot_messages(id,thread_id,sender,text,inline_keyboard,reply_keyboard,created_at) VALUES(?,?,?,?,?,?,?)',
+        crypto.randomUUID(), th.id, 'bot', reply.text, reply.inline ? JSON.stringify(reply.inline) : null, JSON.stringify(REPLY_KB), t).run();
+      await stmt(env, 'UPDATE bot_threads SET updated_at=? WHERE id=?', t, th.id).run();
+      return json({ ok: true, ...reply });
+    }
     if (cb.startsWith('sub_status:')) {
       const [, subId, nextStatus] = cb.split(':');
       const labels = { in_progress: 'In Progress', shortlisted: 'Shortlisted', selected: 'Selected', rejected: 'Rejected', resolved: 'Resolved' };
       if (subId && labels[nextStatus]) {
         await stmt(env, 'UPDATE submissions SET status=?,updated_at=? WHERE id=?', nextStatus, now(), subId).run();
         const sub = await stmt(env, 'SELECT * FROM submissions WHERE id=?', subId).first();
-        if (sub && msgId) {
-          let tier = '';
-          try { tier = JSON.parse(sub.answers_json || '{}').tier || ''; } catch {}
-          const formatted = formatBotSubmission({ ...sub, tier }, labels[nextStatus]);
-          await stmt(env, 'UPDATE bot_messages SET text=?,inline_keyboard=? WHERE id=?', formatted.text, JSON.stringify(formatted.inline), msgId).run();
+        let syncRes = { whatsappUrl: '', emailDispatched: false };
+        if (sub) {
+          const ans = parseAnswersObj(sub.answers_json);
+          if (msgId) {
+            const formatted = formatBotSubmission({ ...sub, tier: ans.tier || '' }, labels[nextStatus]);
+            await stmt(env, 'UPDATE bot_messages SET text=?,inline_keyboard=? WHERE id=?', formatted.text, JSON.stringify(formatted.inline), msgId).run();
+          }
+          syncRes = await syncSubmissionStatusExternal(env, sub, labels[nextStatus]);
         }
-        if (sub && env.N8N_WEBHOOK_URL) {
-          try {
-            const hdrs = { 'Content-Type': 'application/json' };
-            if (env.N8N_WEBHOOK_SECRET) hdrs['X-Force-Webhook-Secret'] = String(env.N8N_WEBHOOK_SECRET);
-            const doFetch = env.__fetch || fetch;
-            await doFetch(String(env.N8N_WEBHOOK_URL).trim(), {
-              method: 'POST',
-              headers: hdrs,
-              body: JSON.stringify({
-                event: 'submission.status_updated',
-                id: sub.id,
-                reference: sub.reference || '',
-                type: sub.type || '',
-                name: sub.name || '',
-                email: sub.email || '',
-                phone: sub.phone || '',
-                organization: sub.organization || '',
-                status: labels[nextStatus],
-                updatedAt: new Date().toISOString()
-              }),
-              signal: AbortSignal.timeout(8000)
-            });
-          } catch {}
-        }
-        return json({ ok: true, status: nextStatus });
+        return json({ ok: true, status: nextStatus, whatsappUrl: syncRes.whatsappUrl, emailDispatched: syncRes.emailDispatched });
       }
     }
     throw new HttpError(400, 'Unknown callback.');
+  }
+
+  // QR / ID cross-check against submissions and registered team members
+  if (path === '/api/bot/verify-qr' && m === 'GET') {
+    const raw = String(url.searchParams.get('code') || '').trim();
+    if (!raw) throw new HttpError(400, 'QR code or ID is required.');
+    let lookup = raw;
+    try {
+      if (raw.startsWith('{')) {
+        const j = JSON.parse(raw);
+        lookup = String(j.forceRacingId || j.reference || j.pass || j.id || j.email || j.username || raw).trim();
+      } else if (/^https?:\/\//i.test(raw)) {
+        const u = new URL(raw);
+        lookup = String(u.searchParams.get('pass') || u.searchParams.get('id') || u.searchParams.get('ref') || u.searchParams.get('reference') || u.pathname.split('/').pop() || raw).trim();
+      }
+    } catch {}
+    const q = lookup.toLowerCase();
+    const allSubs = await rows(env, 'SELECT * FROM submissions ORDER BY created_at DESC');
+    const sub = (allSubs || []).find(s => {
+      const ans = parseAnswersObj(s.answers_json);
+      return String(s.reference || '').toLowerCase() === q ||
+        String(s.id || '').toLowerCase() === q ||
+        String(ans.forceRacingId || '').toLowerCase() === q ||
+        String(s.email || '').toLowerCase() === q;
+    });
+    const allUsers = await rows(env, "SELECT id,username,display_name,email,role,is_guest,created_at FROM bot_users WHERE is_guest=0");
+    const roleMap = await getTeamRoleMap(env);
+    const member = (allUsers || []).find(u =>
+      String(u.id || '').toLowerCase() === q ||
+      String(u.username || '').toLowerCase() === q ||
+      String(u.email || '').toLowerCase() === q ||
+      (sub && sub.email && String(u.email || '').toLowerCase() === String(sub.email).toLowerCase())
+    );
+    if (!sub && !member) {
+      return json({ ok: true, verified: false, existsInTeam: false, query: lookup, message: 'No matching record found in Force Racing database.' }, 200, noStore);
+    }
+    const ans = sub ? parseAnswersObj(sub.answers_json) : {};
+    const isRec = sub ? isRecruitmentSubmission(sub) : false;
+    const statusNorm = String(sub?.status || '').toLowerCase();
+    const existsInTeam = Boolean(member || (isRec && statusNorm === 'selected'));
+    const category = !sub ? 'Team Account'
+      : isRec ? 'Recruitment'
+      : sub.type === 'registration' ? 'Event Pass / Registration'
+      : (sub.type === 'sponsor' || sub.type === 'donate') ? 'Sponsorship'
+      : 'Contact';
+    return json({
+      ok: true,
+      verified: true,
+      existsInTeam,
+      query: lookup,
+      category,
+      record: sub ? {
+        id: sub.id,
+        reference: sub.reference || '',
+        forceRacingId: ans.forceRacingId || '',
+        name: sub.name || '',
+        email: sub.email || '',
+        phone: sub.phone || '',
+        organization: sub.organization || '',
+        role: ans.role || ans.tier || sub.tier || '',
+        rollNo: ans.rollNo || '',
+        branch: ans.branch || '',
+        year: ans.year || '',
+        status: sub.status || 'new',
+        submittedAt: sub.submitted_at || ''
+      } : null,
+      member: member ? {
+        id: member.id,
+        username: member.username,
+        displayName: member.display_name,
+        email: member.email,
+        role: member.role,
+        teamRole: roleMap[member.id] || ''
+      } : null
+    }, 200, noStore);
   }
 
   // Members list (viewable by any authenticated member; admin prioritized first)

@@ -119,9 +119,11 @@ function parseRecruitmentDetails(record) {
 
 function buildForceRacingId(record, reference) {
   const info = parseRecruitmentDetails(record);
-  let digits = '';
-  for (const ch of String(reference || '')) {
-    if (ch >= '0' && ch <= '9') digits += ch;
+  let digits = String(record?.phone || '').replace(/\D/g, '');
+  if (digits.length < 4) {
+    for (const ch of String(reference || '')) {
+      if (ch >= '0' && ch <= '9') digits += ch;
+    }
   }
   while (digits.length < 4) digits += String(Math.floor(1000 + Math.random() * 9000));
   const num = digits.slice(-4);
@@ -179,6 +181,91 @@ function buildRecruitmentEmailHtml(record, recInfo) {
         ${row('Statement / Why join', record.message, 'white-space:pre-wrap;')}
       </table>
       <p style="margin:20px 0 0;font:15px/1.6 Arial,sans-serif;color:#2b3240;">Please keep your permanent Force Racing ID for interviews, workshop access, and all future correspondence.</p>
+    </td></tr>
+    <tr><td style="background:#f7f8fb;padding:22px 28px;border-top:1px solid #e6e9ef;">
+      <div style="font:14px/1.6 Arial,sans-serif;color:#566074;">Central Workshop, Kakatiya Institute of Technology &amp; Science, Warangal – 506015, Telangana, India</div>
+      <div style="margin-top:8px;font:12px Arial,sans-serif;color:#8b94a5;">© 2026 Force Racing India.</div>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}
+
+export function buildShortlistedEmailHtml(record, recInfo = {}, statusLabel = 'Shortlisted') {
+  const isSelected = String(statusLabel).toLowerCase() === 'selected';
+  const badgeText = isSelected ? 'OFFICIAL TEAM SELECTION' : 'RECRUITMENT SHORTLIST';
+  const heading = isSelected ? 'Congratulations — You Are Selected!' : 'Congratulations — You Are Shortlisted!';
+  const frId = recInfo?.forceRacingId || record?.reference || 'N/A';
+  const role = recInfo?.role || record?.tier || 'Engineering Team';
+  const rollNo = recInfo?.rollNo || record?.organization || 'N/A';
+  const branch = recInfo?.branch || 'N/A';
+  const year = recInfo?.year || 'N/A';
+  const intro = isSelected
+    ? `We are thrilled to inform you that following your evaluation, you have been <strong>officially selected</strong> to join <strong>Force Racing</strong>, the Formula Student team of KITS Warangal, in the <strong>${escHtml(role)}</strong> division.`
+    : `We are pleased to inform you that your application has been <strong>shortlisted</strong> by the Force Racing recruitment panel for the next stage of selection in the <strong>${escHtml(role)}</strong> division.`;
+  const nextStep = isSelected
+    ? 'Our team leadership will share your onboarding schedule and workshop induction details shortly. Please join the official Force Racing WhatsApp Community below to stay connected with your division.'
+    : 'Our panel will conduct the Central Workshop Technical Interview & Orientation shortly. Please keep your Force Racing ID ready and join the official Force Racing WhatsApp Community below for your interview slot and live updates.';
+  const row = (label, val, extraStyle = '') =>
+    `<tr><td style="padding:12px 16px 12px 0;border-bottom:1px solid #e6e9ef;width:40%;font:600 14px/1.45 Arial,sans-serif;color:#566074;vertical-align:top;">${escHtml(label)}</td><td style="padding:12px 0;border-bottom:1px solid #e6e9ef;font:15px/1.5 Arial,sans-serif;color:#1b2230;vertical-align:top;${extraStyle}">${escHtml(val)}</td></tr>`;
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"></head>
+<body style="margin:0;padding:0;background:#f2f4f8;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escHtml(heading)} Force Racing ID: ${escHtml(frId)}.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8;padding:24px 12px;">
+<tr><td align="center">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;">
+    <tr><td style="background:#090b10;padding:22px 28px;border-bottom:4px solid #d6001c;">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td style="padding-right:14px;"><img src="https://force-racing.force-racing.workers.dev/assets/original/favicon.png" width="52" height="52" alt="Force Racing logo" style="display:block;border:0;border-radius:8px;background:#fff;"></td>
+        <td>
+          <div style="font:700 22px Arial,sans-serif;letter-spacing:1px;color:#ffffff;">FORCE RACING</div>
+          <div style="font:13px Arial,sans-serif;letter-spacing:3px;color:#c2c9d6;">KITS WARANGAL</div>
+        </td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="padding:32px 28px 8px;">
+      <div style="display:inline-block;padding:4px 10px;border-radius:99px;background:#fff3f4;border:1px solid #d6001c;font:700 11px Arial,sans-serif;letter-spacing:1.4px;color:#d6001c;margin-bottom:12px;">${badgeText}</div>
+      <h1 style="margin:0 0 12px;font:700 25px/1.25 Arial,sans-serif;color:#090b10;">${escHtml(heading)}</h1>
+      <div style="font:16px/1.6 Arial,sans-serif;color:#2b3240;">Dear ${escHtml(record?.name || 'Applicant')},<br><br>${intro}</div>
+    </td></tr>
+    <tr><td style="padding:20px 28px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff3f4;border:2px solid #d6001c;border-radius:10px;">
+        <tr><td align="center" style="padding:18px 12px;">
+          <div style="font:700 12px Arial,sans-serif;letter-spacing:2px;color:#d6001c;text-transform:uppercase;">Force Racing ID · ${escHtml(statusLabel)}</div>
+          <div style="margin-top:6px;font:700 24px 'Courier New',monospace;letter-spacing:1.5px;color:#090b10;">${escHtml(frId)}</div>
+          <div style="margin-top:8px;font:12px Arial,sans-serif;color:#566074;">Submission Reference: ${escHtml(record?.reference || 'N/A')}</div>
+        </td></tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:0 28px 24px;">
+      <h2 style="margin:8px 0 10px;font:700 18px Arial,sans-serif;color:#090b10;">Candidate Summary</h2>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${row('Name', record?.name || 'N/A')}
+        ${row('Role / Division', role)}
+        ${row('Roll number', rollNo)}
+        ${row('Branch / Year', `${branch}${year && year !== 'N/A' ? ` (${year})` : ''}`)}
+        ${record?.message ? row('Submitted Experience / Statement', record.message, 'white-space:pre-wrap;') : ''}
+        ${row('Status', statusLabel, 'font-weight:700;color:#d6001c;')}
+      </table>
+      ${!isSelected ? `
+      <div style="margin:20px 0 0;padding:16px 18px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #090b10;border-radius:8px;">
+        <div style="font:700 13px Arial,sans-serif;letter-spacing:1px;color:#090b10;text-transform:uppercase;margin-bottom:8px;">Required Things to Bring for the Interview</div>
+        <ul style="margin:0;padding-left:18px;font:14.5px/1.65 Arial,sans-serif;color:#2b3240;">
+          <li><strong>Updated Resume / CV:</strong> Bring a printed copy highlighting your academic and technical background.</li>
+          <li><strong>Previous Work &amp; Technical Portfolio:</strong> Carry documentation, photos, CAD models, or prototypes of any prior mechanical fabrication, automotive/SAE builds, electronics, or engineering projects you have worked on.</li>
+          <li><strong>Identification:</strong> Keep your permanent Force Racing ID (<strong>${escHtml(frId)}</strong>) and College ID card ready for Central Workshop verification.</li>
+          <li><strong>Notebook &amp; Pen:</strong> For technical sketches and discussion during the interview.</li>
+        </ul>
+      </div>` : ''}
+      <p style="margin:20px 0 16px;font:15px/1.6 Arial,sans-serif;color:#2b3240;">${nextStep}</p>
+      <div style="text-align:center;margin:20px 0 6px;">
+        <a href="https://chat.whatsapp.com/LMIlZGkAP4D9Oz36WfA4bn" style="display:inline-block;padding:12px 24px;background:#25d366;color:#050609;text-decoration:none;border-radius:8px;font:700 14px Arial,sans-serif;">Join Force Racing WhatsApp Community</a>
+      </div>
+      <p style="margin:20px 0 0;font:15px/1.6 Arial,sans-serif;color:#2b3240;">Warm regards,<br><strong>Recruitment &amp; Team Management</strong><br>Force Racing, KITS Warangal</p>
     </td></tr>
     <tr><td style="background:#f7f8fb;padding:22px 28px;border-top:1px solid #e6e9ef;">
       <div style="font:14px/1.6 Arial,sans-serif;color:#566074;">Central Workshop, Kakatiya Institute of Technology &amp; Science, Warangal – 506015, Telangana, India</div>
@@ -301,10 +388,40 @@ function buildContactEmailHtml(record) {
 </body></html>`;
 }
 
+function sponsorTierCode(tier) {
+  const t = String(tier || '').toLowerCase();
+  if (t.includes('title')) return 'TITLE';
+  if (t.includes('platinum')) return 'PLAT';
+  if (t.includes('gold')) return 'GOLD';
+  if (t.includes('silver')) return 'SILV';
+  if (t.includes('bronze')) return 'BRNZ';
+  if (t.includes('tech') || t.includes('in-kind') || t.includes('inkind')) return 'TECH';
+  const cleaned = String(tier || '').toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 6);
+  return cleaned || 'GEN';
+}
+
+function phoneLast3(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length >= 3) return digits.slice(-3);
+  return String(Math.floor(100 + Math.random() * 900));
+}
+
 export async function store(env, record, payloadHash) {
   const id = crypto.randomUUID(), time = now();
-  const prefix = record.type === 'registration' ? 'FR26-SIM-' : record.type === 'recruitment' ? 'FR-REC-2026-' : (record.type === 'sponsor' || record.type === 'donate') ? 'FR-SPN-2026-' : record.type === 'contact' ? 'FR-CNT-2026-' : 'FR-';
-  const reference = prefix + random().slice(0, (record.type === 'recruitment' || record.type === 'sponsor' || record.type === 'donate' || record.type === 'contact') ? 6 : 8).toUpperCase();
+  const tail = random().slice(0, 3).toUpperCase();
+  const p3 = phoneLast3(record.phone);
+  let reference;
+  if (record.type === 'registration') {
+    reference = 'FR26-SIM-' + random().slice(0, 8).toUpperCase();
+  } else if (record.type === 'recruitment') {
+    reference = 'FR-REC-2026-' + random().slice(0, 6).toUpperCase();
+  } else if (record.type === 'sponsor' || record.type === 'donate') {
+    reference = `FR-SPN-2026-${sponsorTierCode(record.tier)}-${p3}-${tail}`;
+  } else if (record.type === 'contact') {
+    reference = `FR-CNT-2026-${p3}-${tail}`;
+  } else {
+    reference = 'FR-' + random().slice(0, 8).toUpperCase();
+  }
   const dbType = record.type === 'recruitment' ? 'contact' : record.type;
 
   const recInfo = record.type === 'recruitment' ? buildForceRacingId(record, reference) : null;
@@ -342,7 +459,7 @@ export async function store(env, record, payloadHash) {
   return { ...record, ...saved, type: record.type, ...(recInfo ? { recInfo } : {}) };
 }
 
-async function sendViaResend(env, to, subject, html, text) {
+export async function sendViaResend(env, to, subject, html, text) {
   if (!env.RESEND_API_KEY || !to) return false;
   try {
     const fetcher = env.__fetch || fetch;
@@ -367,8 +484,27 @@ async function sendViaResend(env, to, subject, html, text) {
   }
 }
 
+function formatTimestamp12h(val) {
+  try {
+    const d = val ? new Date(val) : new Date();
+    if (Number.isNaN(d.getTime())) return String(val || '');
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    }).format(d).replace(/\b(am|pm)\b/i, m => m.toUpperCase());
+  } catch {
+    return String(val || new Date().toISOString());
+  }
+}
+
 export async function forwardToGoogleSheets(env, record) {
-  const url = env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycby_SUGD_DUlRus8vwu0opZ328vmvMI1tD4-Cu0HASQ5T5UWe4lCnnwVCvW8dJ1hn4re/exec';
+  const url = env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycbw-uu5e2HBB68YUcWNzLdClyPEOQQ2ZYLMFxwIrbLwI4KeR4344pSaccMLlqdQIBx_l/exec';
   if (!url) return;
   try {
     const config = await settings(env);
@@ -397,7 +533,7 @@ export async function forwardToGoogleSheets(env, record) {
       tier: sanitizeSingleLine(record.tier),
       message: sanitizeMultiLine(record.message),
       screenshotBase64: record.screenshotBase64 || '',
-      timestamp: record.submitted_at || new Date().toISOString(),
+      timestamp: formatTimestamp12h(record.submitted_at),
       sendEmail: true,
       recipientEmail: (record.type === 'recruitment' || record.type === 'sponsor' || record.type === 'donate' || record.type === 'contact')
         ? sanitizeSingleLine(record.email)
@@ -463,7 +599,7 @@ async function forwardToN8n(env, record) {
         year: record.year || '',
         message: record.message || '',
         recInfo: record.recInfo || null,
-        createdAt: new Date().toISOString()
+        createdAt: formatTimestamp12h(record.submitted_at)
       }),
       signal: AbortSignal.timeout(8000)
     });
@@ -476,14 +612,15 @@ function receipt(record, ctx, env) {
   background(ctx, forwardToGoogleSheets(env, record));
   background(ctx, forwardToN8n(env, record));
   const messages = {
-    recruitment: 'Application transmitted.',
-    sponsor: 'Partnership enquiry received.',
-    donate: 'Partnership enquiry received.',
-    contact: 'Message received. We will reply shortly.'
+    recruitment: 'Transmission sent. Your application has been received.',
+    sponsor: 'Transmission sent. Thank you for sponsoring Force Racing.',
+    donate: 'Transmission sent. Thank you for supporting Force Racing.',
+    contact: 'Transmission sent. Thank you for contacting Force Racing.'
   };
   return json({
     ok: true,
     reference: record.reference,
+    ...(record.recInfo?.forceRacingId ? { forceRacingId: record.recInfo.forceRacingId } : {}),
     message: messages[record.type] || 'Registration confirmed. Your official Paddock Pass and QR credential have been generated.'
   }, 201);
 }

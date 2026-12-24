@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { route } from '../worker/index.js';
-import { handleTrackAnalytics } from '../worker/checker-auth.js';
+import { handleTrackAnalytics } from '../worker/analytics.js';
 
 test('site/app.js maintains clean core functionality and navigation without unrequested tracking', async () => {
   const content = await readFile(new URL('../site/app.js', import.meta.url), 'utf8');

@@ -1,0 +1,339 @@
+/* ===== FORCE RACING: ALL-IN-ONE (fr-all.css) ===== */
+/* ---------- 1. Base: protect every device from sideways scrolling and tiny text ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
+body { min-height: 100dvh; overflow-x: clip; padding-left: var(--safe-l); padding-right: var(--safe-r); }
+img, video, svg, iframe, canvas { max-width: 100%; height: auto; }
+img { display: block; }
+table { display: block; overflow-x: auto; max-width: 100%; }
+pre, code { overflow-x: auto; max-width: 100%; }
+h1, h2, h3, p, a { overflow-wrap: anywhere; }
+* { -webkit-tap-highlight-color: transparent; }
+
+/* ---------- 2. PHONES (default, up to 767px): this is the main design ---------- */
+.container, main > section > div, header .inner, footer .inner {
+  width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: var(--gutter);
+}
+main > section { padding-block: clamp(40px, 10vw, 72px); }
+
+body { font-size: 1.0625rem; line-height: 1.65; }              /* 17px */
+h1 { font-size: clamp(2.4rem, 11vw, 3.4rem); line-height: 1.02; }
+h2 { font-size: clamp(1.9rem, 8vw, 2.6rem);  line-height: 1.08; max-width: none; }
+h3 { font-size: clamp(1.35rem, 5.5vw, 1.7rem); }
+p, li { max-width: 65ch; }
+[class*="eyebrow"], [class*="kicker"], small, figcaption { font-size: .875rem; letter-spacing: .08em; }
+
+
+
+
+
+/* tap targets: at least 44 x 44 */
+a.btn, button, [class*="chip"], [class*="pill"], nav a, footer a, input, select, textarea, summary {
+  min-height: 44px;
+}
+button, .btn, [class*="chip"], [class*="pill"] { font-size: 1rem; padding: .75rem 1.25rem; }
+footer a { display: inline-flex; align-items: center; padding-block: .35rem; }
+.btn, a[class*="cta"] { display: flex; justify-content: center; width: 100%; }  /* full-width buttons on phones */
+
+
+
+/* countdown: 4 equal boxes on one row, never overflowing */
+[class*="countdown"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+[class*="countdown"] > * { min-width: 0; padding: .65rem .25rem; text-align: center; }
+[class*="countdown"] > * > :first-child { font-size: clamp(1.5rem, 8vw, 2rem); }
+
+/* stats, cards, grids: one column, then two */
+[class*="stats"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+[class*="grid"], [class*="split"], [class*="two-col"], [class*="cards"] { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+[class*="card"] { border-radius: 16px; overflow: hidden; }
+
+/* forms: big fields, no iOS zoom (16px+), labels above */
+form { display: grid; gap: 1rem; }
+label { font-size: 1rem; font-weight: 600; color: var(--text); }
+input, select, textarea { width: 100%; font-size: 1rem; padding: .8rem 1rem; border: 1.5px solid var(--line); border-radius: 12px; }
+textarea { min-height: 140px; }
+
+/* sticky bottom call-to-action on phones (optional: add class "fr-sticky-cta" to a link) */
+.fr-sticky-cta {
+  position: fixed; left: var(--gutter); right: var(--gutter); bottom: calc(12px + var(--safe-b)); z-index: 90;
+  box-shadow: 0 10px 30px rgba(0,0,0,.3);
+}
+
+
+/* ---------- 4. Small phones (320 - 380px, e.g. iPhone SE) ---------- */
+@media (max-width: 380px) {
+  :root { --gutter: 14px; }
+  body { font-size: 1rem; }
+  h1 { font-size: 2.2rem; }
+  [class*="stats"] { grid-template-columns: 1fr; }
+}
+
+/* ---------- 5. Phones in landscape ---------- */
+@media (max-height: 480px) and (orientation: landscape) {
+  .hero, [class*="hero"] { min-height: 100dvh; }
+  header { position: static; }
+  nav a { font-size: 1.125rem; padding: .6rem 0; }
+}
+
+/* ---------- 6. Tablets and foldables (768px+) ---------- */
+@media (min-width: 768px) {
+  body { font-size: 1.125rem; }
+  .btn, a[class*="cta"] { width: auto; display: inline-flex; }
+  [class*="grid"], [class*="split"], [class*="two-col"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  [class*="cards"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [class*="stats"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  h2 { max-width: 18ch; }
+  form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  form .full, form textarea, form button { grid-column: 1 / -1; }
+  [class*="countdown"] { width: auto; grid-template-columns: repeat(4, 5.5rem); }
+}
+
+/* ---------- 7. Laptops and desktops (900px+): inline nav ---------- */
+
+@media (min-width: 1100px) { body { font-size: 1.1875rem; } }
+@media (min-width: 1700px) { html { font-size: 19px; } .container, main > section > div { max-width: 1600px; } }
+@media (min-width: 2300px) { html { font-size: 22px; } .container, main > section > div { max-width: 1900px; } }
+
+/* ---------- 8. Print + high-contrast + reduced motion ---------- */
+@media (prefers-contrast: more) { :root { --text-soft: var(--text); --line: currentColor; } }
+@media print { header, footer, nav, .fr-next, .fr-wipe { display: none !important; } body { background: #fff; color: #000; } }
+
+
+
+/* ---------- Safe-area & Mobile Header / Menu Panel (<= 980px) ---------- */
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --gutter: clamp(16px, 5vw, 40px);
+}
+@media (max-width: 980px) {
+  header, .site-header, .site-header.home-header {
+    position: sticky; top: 0; left: 0; right: 0; z-index: 1000;
+    padding-top: var(--safe-t);
+    height: auto;
+    border-bottom: 1px solid var(--gp-line);
+    background: var(--gp-bg, #090b10);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  [data-theme="light"] header,
+  [data-theme="light"] .site-header,
+  [data-theme="light"] .site-header.home-header {
+    background: #ffffff;
+    border-bottom-color: rgba(15, 23, 42, 0.12);
+  }
+  header .header-inner {
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 64px;
+    height: auto;
+    padding-block: 10px;
+  }
+  header .brand img { width: 40px; height: 40px; }
+  header nav.main-nav,
+  .js header nav.main-nav {
+    display: none;
+    width: 100%;
+    order: 10;
+  }
+  header nav.main-nav[data-open="true"],
+  .js header nav.main-nav[data-open="true"] {
+    position: static;
+    inset: auto;
+    height: auto;
+    min-height: 0;
+    flex: 0 0 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 10px;
+    padding: 12px 0 16px;
+    margin-top: 8px;
+    border-top: 1px solid var(--gp-line);
+    animation: fr-nav-drop .24s cubic-bezier(.22, .8, .24, 1) both;
+  }
+  @keyframes fr-nav-drop {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: none; }
+  }
+  header nav.main-nav[data-open="true"] a,
+  .js header nav.main-nav[data-open="true"] a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: auto;
+    min-height: 48px;
+    max-height: 58px;
+    padding: 0.7rem 1rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--gp-ink, #f1f5f9);
+    text-decoration: none;
+    width: 100%;
+  }
+  header nav.main-nav[data-open="true"] a[aria-current="page"] {
+    border-color: var(--gp-accent, #ff1801);
+    background: rgba(255, 24, 1, 0.12);
+    color: #ffffff;
+  }
+  header nav.main-nav[data-open="true"] a::after { display: none; }
+  [data-theme="light"] header nav.main-nav[data-open="true"] a {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #0f172a;
+  }
+  [data-theme="light"] header nav.main-nav[data-open="true"] a[aria-current="page"] {
+    border-color: #d6001c;
+    background: rgba(214, 0, 28, 0.08);
+    color: #b91c1c;
+  }
+  .menu-toggle {
+    min-height: 44px;
+    padding: 0.5rem 0.95rem;
+    border-radius: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+  .menu-toggle[aria-expanded="true"] {
+    border-color: var(--gp-accent, #ff1801);
+    background: rgba(255, 24, 1, 0.16);
+  }
+  [data-theme="light"] .menu-toggle {
+    background: #f1f5f9;
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #0f172a;
+  }
+  [data-theme="light"] .menu-toggle[aria-expanded="true"] {
+    border-color: #d6001c;
+    background: rgba(214, 0, 28, 0.1);
+    color: #b91c1c;
+  }
+}
+
+/* ===== FORCE RACING: page transitions + flow (add to the end of your main CSS) ===== */
+
+:root {
+  --fr-red: #d6001c;
+  --fr-ease: cubic-bezier(.22, .8, .24, 1);
+  --fr-dur: .55s;
+}
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+
+/* ---------- 1. Cross-page transitions (Chrome, Edge, Safari 18.2+) ---------- */
+@view-transition { navigation: auto; }
+
+header, .site-header { view-transition-name: site-header; }   /* header stays still between pages */
+footer { view-transition-name: site-footer; }
+
+::view-transition-group(root) { animation-duration: var(--fr-dur); animation-timing-function: var(--fr-ease); }
+
+/* default: old page fades up and out, new page rises in */
+::view-transition-old(root) { animation: fr-out var(--fr-dur) var(--fr-ease) both; }
+::view-transition-new(root) { animation: fr-in  var(--fr-dur) var(--fr-ease) both; }
+
+/* moving forward in the menu order: slide left. Going back: slide right */
+html:active-view-transition-type(forward) ::view-transition-old(root) { animation-name: fr-out-left; }
+html:active-view-transition-type(forward) ::view-transition-new(root) { animation-name: fr-in-right; }
+html:active-view-transition-type(back)    ::view-transition-old(root) { animation-name: fr-out-right; }
+html:active-view-transition-type(back)    ::view-transition-new(root) { animation-name: fr-in-left; }
+
+@keyframes fr-out       { to   { opacity: 0; transform: translateY(-14px); } }
+@keyframes fr-in        { from { opacity: 0; transform: translateY(18px); } }
+@keyframes fr-out-left  { to   { opacity: 0; transform: translateX(-60px); } }
+@keyframes fr-in-right  { from { opacity: 0; transform: translateX(60px); } }
+@keyframes fr-out-right { to   { opacity: 0; transform: translateX(60px); } }
+@keyframes fr-in-left   { from { opacity: 0; transform: translateX(-60px); } }
+
+/* ---------- 2. Fallback wipe (Firefox / older browsers; used by fr-transitions.js) ---------- */
+.fr-wipe {
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  background: linear-gradient(90deg, #090b10 0 85%, var(--fr-red) 85% 100%);
+  transform: translateX(-101%);
+}
+.fr-wipe.fr-cover { transform: translateX(0); transition: transform .45s var(--fr-ease); pointer-events: all; }
+.fr-wipe.fr-reveal { transform: translateX(101%); transition: transform .55s var(--fr-ease); }
+
+/* (scroll progress bar removed) */
+.fr-progress { display: none !important; }
+
+/* ---------- 4. Reveal on scroll (with stagger) ---------- */
+.fr-js [data-reveal] { opacity: 0; transform: translateY(28px); }
+.fr-js [data-reveal].is-in {
+  opacity: 1; transform: none;
+  transition: opacity .7s var(--fr-ease), transform .7s var(--fr-ease);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+.fr-js [data-reveal="left"]  { transform: translateX(-36px); }
+.fr-js [data-reveal="right"] { transform: translateX(36px); }
+.fr-js [data-reveal="zoom"]  { transform: scale(.95); }
+
+/* heading underline draws in */
+.fr-js h2[data-reveal]::after {
+  content: ""; display: block; width: 0; height: 4px; margin-top: .6rem; background: var(--fr-red);
+  transition: width .8s var(--fr-ease) .3s;
+}
+.fr-js h2[data-reveal].is-in::after { width: 64px; }
+
+/* ---------- 5. Header: shrinks and hides on scroll down, returns on scroll up ---------- */
+header, .site-header { transition: transform .35s var(--fr-ease), box-shadow .3s, background-color .3s; }
+header.fr-scrolled, .site-header.fr-scrolled { box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
+header.fr-hide, .site-header.fr-hide { transform: translateY(-100%); }
+
+/* nav links: red underline slides in */
+nav a { position: relative; }
+nav a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px;
+  background: var(--fr-red); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--fr-ease);
+}
+nav a:hover::after, nav a[aria-current="page"]::after, nav a.active::after { transform: scaleX(1); }
+
+/* ---------- 6. Micro-interactions ---------- */
+button, .btn, [class*="chip"], [class*="pill"] { transition: transform .25s var(--fr-ease), box-shadow .25s, background-color .25s, color .25s; }
+button:hover, .btn:hover, [class*="chip"]:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .14); }
+button:active, .btn:active { transform: translateY(0) scale(.98); }
+
+[class*="card"] { transition: transform .4s var(--fr-ease), box-shadow .4s; }
+[class*="card"]:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0, 0, 0, .18); }
+[class*="card"] img { transition: transform .8s var(--fr-ease); }
+[class*="card"]:hover img { transform: scale(1.05); }
+
+/* hero image slow zoom on load */
+.hero img, [class*="hero"] img { animation: fr-hero-zoom 2.2s var(--fr-ease) both; }
+@keyframes fr-hero-zoom { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+/* ---------- 7. "Next page" strip (injected by JS before the footer) ---------- */
+.fr-next {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  max-width: 1200px; margin: 3rem auto; padding: 2rem 1.5rem; text-decoration: none;
+  border-top: 1px solid #d7dce6; color: inherit;
+}
+.fr-next small { display: block; font-size: .875rem; letter-spacing: .12em; text-transform: uppercase; color: var(--fr-red); font-weight: 700; }
+.fr-next strong { font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.1; text-transform: uppercase; }
+.fr-next .fr-arrow { font-size: 2.5rem; color: var(--fr-red); transition: transform .35s var(--fr-ease); }
+.fr-next:hover .fr-arrow { transform: translateX(10px); }
+
+/* ---------- 8. Respect "reduce motion" ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  .fr-js [data-reveal] { opacity: 1; transform: none; }
+  @view-transition { navigation: none; }
+}
+
+
+
+/* ---------- 3. Touch devices: no hover lift (it sticks on phones) ---------- */
+@media (hover: none) {
+  button:hover, .btn:hover, [class*="chip"]:hover, [class*="card"]:hover { transform: none; box-shadow: none; }
+  [class*="card"]:hover img { transform: none; }
+  button:active, .btn:active, [class*="chip"]:active, [class*="card"]:active { transform: scale(.98); }
+}

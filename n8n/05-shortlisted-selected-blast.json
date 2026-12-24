@@ -1,0 +1,145 @@
+{
+  "name": "Force Racing — 05 Shortlisted & Selected Candidates (File + Email + WhatsApp)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Click to Run Blast",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [160, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.SITE_URL || 'https://force-racing.force-racing.workers.dev') + '/api/bot/n8n/candidates?status=shortlisted,selected' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Force-Webhook-Secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-candidates",
+      "name": "Fetch Shortlisted & Selected",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\nconst list = Array.isArray(res.candidates) ? res.candidates : [];\nif (!list.length) return [];\nconst esc = v => '\"' + String(v ?? '').replace(/\"/g, '\"\"') + '\"';\nconst header = ['Force Racing ID','Reference','Name','Email','Phone','WhatsApp','Roll No','Branch','Year','Role','Status','WhatsApp Link'].join(',');\nconst rows = list.map(c => [c.forceRacingId,c.reference,c.name,c.email,c.phone,c.whatsappPhone,c.rollNo,c.branch,c.year,c.role,c.statusLabel,c.whatsappUrl].map(esc).join(','));\nconst csv = [header, ...rows].join('\\n');\nreturn [{\n  json: { count: list.length, filename: 'force-racing-shortlisted-selected.csv' },\n  binary: { data: await this.helpers.prepareBinaryData(Buffer.from(csv, 'utf8'), 'force-racing-shortlisted-selected.csv', 'text/csv') }\n}];"
+      },
+      "id": "build-csv-file",
+      "name": "Generate Candidates CSV File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 140]
+    },
+    {
+      "parameters": {
+        "jsCode": "const res = $input.first().json;\nconst list = Array.isArray(res.candidates) ? res.candidates : [];\nreturn list.map(c => ({ json: c }));"
+      },
+      "id": "split-candidates",
+      "name": "Split Candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 380]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.email }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "has-email",
+      "name": "Has Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [920, 280]
+    },
+    {
+      "parameters": {
+        "fromEmail": "team.force.racing.kitsw@gmail.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $json.emailSubject }}",
+        "html": "={{ $json.emailHtml }}"
+      },
+      "id": "send-shortlisted-email",
+      "name": "Send Neat Shortlisted Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1180, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.whatsappPhone }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "has-whatsapp",
+      "name": "Has WhatsApp Number?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [920, 480]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WHATSAPP_PHONE_NUMBER_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $json.whatsappPhone }}\",\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": \"force_racing_shortlisted\",\n    \"language\": { \"code\": \"en\" },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": [\n          { \"type\": \"text\", \"text\": \"{{ $json.name }}\" },\n          { \"type\": \"text\", \"text\": \"{{ $json.statusLabel }}\" },\n          { \"type\": \"text\", \"text\": \"{{ $json.forceRacingId }}\" },\n          { \"type\": \"text\", \"text\": \"{{ $json.role || 'Engineering Team' }}\" }\n        ]\n      }\n    ]\n  }\n}"
+      },
+      "id": "send-whatsapp-shortlisted",
+      "name": "Send Shortlisted WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 480]
+    }
+  ],
+  "connections": {
+    "Click to Run Blast": {
+      "main": [[{ "node": "Fetch Shortlisted & Selected", "type": "main", "index": 0 }]]
+    },
+    "Fetch Shortlisted & Selected": {
+      "main": [
+        [
+          { "node": "Generate Candidates CSV File", "type": "main", "index": 0 },
+          { "node": "Split Candidates", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Split Candidates": {
+      "main": [
+        [
+          { "node": "Has Email?", "type": "main", "index": 0 },
+          { "node": "Has WhatsApp Number?", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Has Email?": {
+      "main": [[{ "node": "Send Neat Shortlisted Email", "type": "main", "index": 0 }], []]
+    },
+    "Has WhatsApp Number?": {
+      "main": [[{ "node": "Send Shortlisted WhatsApp", "type": "main", "index": 0 }], []]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

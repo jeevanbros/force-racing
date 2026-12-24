@@ -85,12 +85,20 @@ export function secure(response, request, { admin = false, env = {} } = {}) {
   const copy = new Response(response.body, response);
   const url = new URL(request.url);
   const pathname = url.pathname;
+  const allowAppFrame = !admin && (pathname === '/bot' || pathname.startsWith('/bot/') || pathname === '/finance' || pathname.startsWith('/finance/'));
+  const frameAncestors = allowAppFrame
+    ? "'self' https://localhost http://localhost capacitor://localhost"
+    : "'none'";
   const csp = admin
     ? "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: https:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
-    : "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://challenges.cloudflare.com https://script.google.com https://script.googleusercontent.com; frame-src https://www.google.com https://challenges.cloudflare.com; base-uri 'self'; form-action 'self' https://docs.google.com; frame-ancestors 'none'; object-src 'none'";
+    : `default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://challenges.cloudflare.com https://script.google.com https://script.googleusercontent.com; frame-src https://www.google.com https://challenges.cloudflare.com; base-uri 'self'; form-action 'self' https://docs.google.com; frame-ancestors ${frameAncestors}; object-src 'none'`;
   copy.headers.set('Content-Security-Policy', csp);
   copy.headers.set('X-Content-Type-Options', 'nosniff');
-  copy.headers.set('X-Frame-Options', 'DENY');
+  if (!allowAppFrame) {
+    copy.headers.set('X-Frame-Options', 'DENY');
+  } else {
+    copy.headers.delete('X-Frame-Options');
+  }
   copy.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   copy.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
   if (url.protocol === 'https:') copy.headers.set('Strict-Transport-Security', 'max-age=31536000');

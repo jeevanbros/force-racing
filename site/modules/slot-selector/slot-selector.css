@@ -91,7 +91,7 @@
 
 .slot-session {
   font-family: monospace;
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
   letter-spacing: 0.06em;
   color: var(--gp-ink-2, #c4c3bd);
   margin-top: 3px;

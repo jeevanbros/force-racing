@@ -9,13 +9,13 @@
 #tiers .tier-grid,
 .sponsorship-tier-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--gp-space-5, 1.5rem);
   margin-top: var(--gp-space-6, 2rem);
   perspective: 1000px;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 960px) {
   #tiers .tier-grid,
   .sponsorship-tier-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -117,7 +117,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--gp-font-mono, monospace);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   letter-spacing: 0.12em;
   font-weight: 800;
   text-transform: uppercase;
@@ -206,7 +206,7 @@
 #tiers .gauge-sub-text,
 .fr-gauge-sub-text {
   font-family: var(--gp-font-mono, monospace);
-  font-size: 0.65rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   fill: var(--gp-ink-2, #a4a7a7);
@@ -286,10 +286,11 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 52px;
-  padding: 12px 20px;
+  min-height: 48px;
+  padding: 12px 16px;
+  white-space: nowrap;
   font-family: var(--gp-font-head, "Barlow Condensed", sans-serif);
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -392,7 +393,7 @@
   top: 14px;
   right: 14px;
   font-family: var(--gp-font-mono, monospace);
-  font-size: 0.65rem;
+  font-size: 0.875rem;
   letter-spacing: 0.1em;
   font-weight: 800;
   text-transform: uppercase;
@@ -568,7 +569,61 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. VIP / TITLE PARTNER (Obsidian Carbon Weave & Racing Crimson Telemetry)
+   4. PLATINUM PARTNER (Cryo-Titanium & Icy Platinum Telemetry)
+   Precision aerospace platinum with crisp cyan-silver highlights
+   -------------------------------------------------------------------------- */
+#tiers .tier-card[data-tier="platinum"],
+.fr-tier-card[data-tier="platinum"],
+#tiers .tier-card.platinum-tier {
+  --tier-accent: #7dd3fc;
+  --tier-accent-light: #bae6fd;
+  --tier-glow: rgba(125, 211, 252, 0.36);
+  --tier-surface-gradient: linear-gradient(180deg, rgba(125, 211, 252, 0.11) 0%, rgba(22, 25, 28, 0.98) 45%);
+  background: var(--tier-surface-gradient);
+  border-color: rgba(125, 211, 252, 0.42);
+}
+
+#tiers .tier-card[data-tier="platinum"] .tier-badge,
+#tiers .tier-card.platinum-tier .tier-badge {
+  color: #bae6fd;
+  border-color: rgba(125, 211, 252, 0.45);
+  background: rgba(125, 211, 252, 0.12);
+}
+
+#tiers .tier-card[data-tier="platinum"] .gauge-seg,
+#tiers .tier-card.platinum-tier .gauge-seg {
+  stroke: #7dd3fc;
+  filter: drop-shadow(0 0 5px rgba(125, 211, 252, 0.65));
+}
+
+#tiers .tier-card[data-tier="platinum"] .gauge-center-text,
+#tiers .tier-card.platinum-tier .gauge-center-text {
+  fill: #bae6fd;
+}
+
+#tiers .tier-card[data-tier="platinum"] .tier-btn,
+#tiers .tier-card.platinum-tier .tier-btn {
+  background: linear-gradient(135deg, #bae6fd 0%, #38bdf8 55%, #0284c7 100%);
+  color: #0b1117;
+  border-color: #e0f2fe;
+  box-shadow: 0 4px 14px rgba(125, 211, 252, 0.28);
+}
+
+#tiers .tier-card[data-tier="platinum"]:hover,
+#tiers .tier-card.platinum-tier:hover {
+  border-color: #7dd3fc;
+  box-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.65),
+              0 0 24px rgba(125, 211, 252, 0.38);
+}
+
+#tiers .tier-card[data-tier="platinum"]:hover .tier-btn,
+#tiers .tier-card.platinum-tier:hover .tier-btn {
+  background: linear-gradient(135deg, #e0f2fe 0%, #7dd3fc 55%, #0ea5e9 100%);
+  box-shadow: 0 6px 20px rgba(125, 211, 252, 0.48);
+}
+
+/* --------------------------------------------------------------------------
+   5. VIP / TITLE PARTNER (Obsidian Carbon Weave & Racing Crimson Telemetry)
    True aerospace carbon fiber weave pattern, high-octane crimson laser glow
    -------------------------------------------------------------------------- */
 #tiers .tier-card[data-tier="title"],
@@ -727,6 +782,37 @@
   background: linear-gradient(135deg, #c79600 0%, #997000 100%);
   color: #ffffff;
   border-color: #e5b31a;
+}
+
+/* Light Mode Platinum */
+:root[data-theme="light"] #tiers .tier-card[data-tier="platinum"],
+:root:not([data-theme="dark"]) #tiers .tier-card[data-tier="platinum"],
+:root[data-theme="light"] #tiers .tier-card.platinum-tier,
+:root:not([data-theme="dark"]) #tiers .tier-card.platinum-tier {
+  border-color: rgba(2, 132, 199, 0.38);
+  background: linear-gradient(180deg, rgba(125, 211, 252, 0.14) 0%, #ffffff 40%);
+}
+:root[data-theme="light"] #tiers .tier-card[data-tier="platinum"] .tier-badge,
+:root:not([data-theme="dark"]) #tiers .tier-card[data-tier="platinum"] .tier-badge,
+:root[data-theme="light"] #tiers .tier-card.platinum-tier .tier-badge,
+:root:not([data-theme="dark"]) #tiers .tier-card.platinum-tier .tier-badge {
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.12);
+  border-color: rgba(2, 132, 199, 0.35);
+}
+:root[data-theme="light"] #tiers .tier-card[data-tier="platinum"] .gauge-center-text,
+:root:not([data-theme="dark"]) #tiers .tier-card[data-tier="platinum"] .gauge-center-text,
+:root[data-theme="light"] #tiers .tier-card.platinum-tier .gauge-center-text,
+:root:not([data-theme="dark"]) #tiers .tier-card.platinum-tier .gauge-center-text {
+  fill: #0369a1;
+}
+:root[data-theme="light"] #tiers .tier-card[data-tier="platinum"] .tier-btn,
+:root:not([data-theme="dark"]) #tiers .tier-card[data-tier="platinum"] .tier-btn,
+:root[data-theme="light"] #tiers .tier-card.platinum-tier .tier-btn,
+:root:not([data-theme="dark"]) #tiers .tier-card.platinum-tier .tier-btn {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  border-color: #38bdf8;
 }
 
 /* Light Mode Title / VIP */
