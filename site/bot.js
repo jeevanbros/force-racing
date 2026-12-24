@@ -4,16 +4,9 @@
   const LOGO = '/force-racing-logo-white-1x1.png';
   const CMDS = ['/start', '/status', '/settings', '/submissions', '/members', '/recruitment', '/shortlist', '/select', '/sponsors', '/contact', '/whatsapp', '/email', '/help'];
   const WALLPAPERS = [
-    { key: 'default', theme: 'dark', label: 'Dark', swatch: ['#0e1621', '#17212b', '#5288c1'], meta: '#0e1621' },
-    { key: 'carbon', theme: 'dark', label: 'Carbon', swatch: ['#0b0f17', '#131924', '#38bdf8'], meta: '#0b0f17' },
-    { key: 'racing', theme: 'dark', label: 'Racing', swatch: ['#12090d', '#1c1015', '#ff1801'], meta: '#12090d' },
-    { key: 'blueprint', theme: 'dark', label: 'Blueprint', swatch: ['#07131f', '#0c1d2e', '#00d4ff'], meta: '#07131f' },
-    { key: 'midnight', theme: 'dark', label: 'Midnight', swatch: ['#050508', '#111119', '#8b5cf6'], meta: '#050508' },
-    { key: 'emerald', theme: 'dark', label: 'Emerald', swatch: ['#071512', '#0e221d', '#10b981'], meta: '#071512' },
-    { key: 'amber', theme: 'dark', label: 'Amber', swatch: ['#14100b', '#211a11', '#f59e0b'], meta: '#14100b' },
-    { key: 'light', theme: 'light', label: 'Light', swatch: ['#dfe6ec', '#ffffff', '#3390ec'], meta: '#dfe6ec' },
-    { key: 'frost', theme: 'light', label: 'Frost', swatch: ['#eef4f8', '#ffffff', '#0284c7'], meta: '#eef4f8' },
-    { key: 'sand', theme: 'light', label: 'Sand', swatch: ['#f3efe6', '#fcfaf5', '#d97706'], meta: '#f3efe6' }
+    { key: 'default', theme: 'dark', label: 'Dark', swatch: ['#0b0e14', '#121722', '#ef4444'], meta: '#0b0e14' },
+    { key: 'light', theme: 'light', label: 'Light', swatch: ['#f4f6f9', '#ffffff', '#b91c1c'], meta: '#f4f6f9' },
+    { key: 'carbon', theme: 'dark', label: 'Carbon', swatch: ['#141517', '#1c1e22', '#cbd5e1'], meta: '#141517' }
   ];
   let wpIdx = Number(localStorage.getItem('fr_bot_wp') || 0);
   if (!WALLPAPERS[wpIdx]) wpIdx = 0;
@@ -491,7 +484,15 @@
 
     const box = document.getElementById('msgs');
     if (box) {
-      box.scrollTop = box.scrollHeight;
+      if (window.__frLastThreadId !== (st.thread?.id || '')) {
+        window.__frLastThreadId = st.thread?.id || '';
+        box.scrollTop = box.scrollHeight;
+      } else if (typeof window.__frPrevScrollTop === 'number') {
+        box.scrollTop = window.__frPrevScrollTop;
+      }
+      box.addEventListener('scroll', () => {
+        window.__frPrevScrollTop = box.scrollTop;
+      }, { passive: true });
       const ptr = document.getElementById('ptr-bar');
       const ptrTx = document.getElementById('ptr-tx');
       let startY = 0, pullDist = 0, pulling = false;
