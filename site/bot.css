@@ -1,12 +1,12 @@
 :root {
-  --bg: #0e1621; --s1: #17212b; --s2: #242f3d; --bd: rgba(255,255,255,.07);
-  --tx: #f5f5f5; --mu: #7f91a4; --ac: #5288c1; --fr: #ff1801; --wa: #25d366;
-  --b-in: #182533; --b-out: #2b5278;
+  --bg: #0b0e14; --s1: #121722; --s2: #181f2e; --bd: #262f42;
+  --tx: #f1f5f9; --mu: #94a3b8; --ac: #ef4444; --fr: #ef4444; --wa: #22c55e;
+  --b-in: #121722; --b-out: #3f151b;
 }
 [data-wallpaper="carbon"] {
-  --bg: #0b0f17; --s1: #131924; --s2: #1c2433; --bd: rgba(255,255,255,.08);
-  --tx: #f1f5f9; --mu: #8a99ad; --ac: #38bdf8;
-  --b-in: #151c28; --b-out: #1e3a5f;
+  --bg: #141517; --s1: #1c1e22; --s2: #24272c; --bd: #33373f;
+  --tx: #e5e7eb; --mu: #9ca3af; --ac: #cbd5e1;
+  --b-in: #1c1e22; --b-out: #2e323a;
 }
 [data-wallpaper="racing"] {
   --bg: #12090d; --s1: #1c1015; --s2: #2a1720; --bd: rgba(255,255,255,.08);
@@ -34,9 +34,9 @@
   --b-in: #241c12; --b-out: #63420e;
 }
 [data-theme="light"] {
-  --bg: #dfe6ec; --s1: #ffffff; --s2: #f1f5f9; --bd: rgba(15,23,42,.09);
-  --tx: #0f172a; --mu: #64748b; --ac: #3390ec; --fr: #d90429;
-  --b-in: #ffffff; --b-out: #effdde;
+  --bg: #f4f6f9; --s1: #ffffff; --s2: #f8fafc; --bd: #e2e8f0;
+  --tx: #0f172a; --mu: #64748b; --ac: #b91c1c; --fr: #b91c1c; --wa: #15803d;
+  --b-in: #ffffff; --b-out: #fee2e2;
 }
 [data-wallpaper="frost"] {
   --bg: #eef4f8; --s1: #ffffff; --s2: #e3edf5; --bd: rgba(2,132,199,.12);
