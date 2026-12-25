@@ -1,4 +1,4 @@
-import { HttpError, now, hmac, equal, sha, stmt, rows, random, string, email, readBody, parseJSON, sameOrigin, rate, json } from './core.js';
+import { HttpError, now, hmac, equal, sha, stmt, rows, random, string, email, readBody, parseJSON, sameOrigin, secretReady, rate, json } from './core.js';
 import { settings, saveSettings } from './settings.js';
 import { WHATSAPP_COMMUNITY_URL, isRecruitmentSubmission, parseAnswersObj, formatWhatsAppPhone, buildWhatsAppLeadLink } from './whatsapp.js';
 import { buildShortlistedEmailHtml, sendViaResend } from './submissions.js';
@@ -23,11 +23,36 @@ async function verifyPass(password, stored) {
   return equal(await hashPass(password, salt), stored);
 }
 
+const ALLOWED_PUSH_HOSTS = [
+  'fcm.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'web.push.apple.com',
+  'android.googleapis.com'
+];
+
+function isAllowedPushEndpoint(endpoint) {
+  try {
+    const u = new URL(endpoint);
+    if (u.protocol !== 'https:') return false;
+    const h = u.hostname.toLowerCase();
+    return ALLOWED_PUSH_HOSTS.includes(h) || h.endsWith('.notify.windows.com') || h.endsWith('.push.apple.com');
+  } catch {
+    return false;
+  }
+}
+
+function jwtSecret(env) {
+  if (!secretReady(env?.SESSION_SECRET)) {
+    throw new HttpError(503, 'Authentication secret is not configured.');
+  }
+  return env.SESSION_SECRET;
+}
+
 async function signJwt(env, payload, ttlSeconds) {
   const iat = now();
   const body = btoa(JSON.stringify({ ...payload, iat, exp: iat + ttlSeconds })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const hdr = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9';
-  const sig = await hmac(env.SESSION_SECRET || 'dev-secret-change-me', `${hdr}.${body}`);
+  const sig = await hmac(jwtSecret(env), `${hdr}.${body}`);
   return `${hdr}.${body}.${sig}`;
 }
 
@@ -35,7 +60,7 @@ async function verifyJwt(env, token, expectedType = 'access') {
   if (!token) throw new HttpError(401, 'Authentication required.');
   const parts = String(token).split('.');
   if (parts.length !== 3) throw new HttpError(401, 'Invalid token.');
-  const expectedSig = await hmac(env.SESSION_SECRET || 'dev-secret-change-me', `${parts[0]}.${parts[1]}`);
+  const expectedSig = await hmac(jwtSecret(env), `${parts[0]}.${parts[1]}`);
   if (!await equal(parts[2], expectedSig)) throw new HttpError(401, 'Invalid token signature.');
   const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
   const payload = JSON.parse(atob(b64));
@@ -85,7 +110,7 @@ async function issueTokens(env, user, teamRole) {
   const tr = teamRole !== undefined ? teamRole : await getTeamRole(env, user.id);
   return {
     access_token: await signJwt(env, { sub: user.id, role: user.role, tv: user.token_version, type: 'access' }, 900),
-    refresh_token: await signJwt(env, { sub: user.id, tv: user.token_version, type: 'refresh' }, 315360000),
+    refresh_token: await signJwt(env, { sub: user.id, tv: user.token_version, type: 'refresh' }, 2592000),
     user: publicUser(user, tr)
   };
 }
@@ -248,6 +273,7 @@ async function sendWebPushAlerts(env, adminIds) {
     const vapid = await getOrCreateVapidKeys(env);
     await Promise.allSettled(subs.map(async (sub) => {
       try {
+        if (!isAllowedPushEndpoint(sub.endpoint)) return;
         const jwt = await signVapidJwt(vapid, sub.endpoint);
         const res = await doFetch(sub.endpoint, {
           method: 'POST',
@@ -676,7 +702,7 @@ function buildCandidateExportItem(sub) {
 async function syncSubmissionStatusExternal(env, sub, statusLabel) {
   const ans = parseAnswersObj(sub.answers_json);
   const doFetch = env.__fetch || fetch;
-  const sheetsUrl = String(env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycbw-uu5e2HBB68YUcWNzLdClyPEOQQ2ZYLMFxwIrbLwI4KeR4344pSaccMLlqdQIBx_l/exec').trim();
+  const sheetsUrl = String(env.GOOGLE_SHEETS_WEBHOOK_URL || '').trim();
   const isRec = isRecruitmentSubmission(sub);
   const effectiveType = isRec ? 'recruitment' : (sub.type || '');
   const updatedAt12h = new Intl.DateTimeFormat('en-IN', {
@@ -767,7 +793,7 @@ export async function botApi(request, env, ctx) {
 
   if (path === '/api/bot/n8n/candidates' && m === 'GET') {
     const secret = String(env.N8N_WEBHOOK_SECRET || '');
-    const provided = request.headers.get('X-Force-Webhook-Secret') || url.searchParams.get('secret') || '';
+    const provided = request.headers.get('X-Force-Webhook-Secret') || '';
     let authorized = Boolean(secret && provided && await equal(provided, secret));
     if (!authorized) {
       const authHdr = request.headers.get('Authorization') || '';
@@ -919,7 +945,8 @@ export async function botApi(request, env, ctx) {
         } catch {}
       }
       if (!sent) {
-        const webhookUrl = env.GOOGLE_SHEETS_WEBHOOK_URL || 'https://script.google.com/macros/s/AKfycbw-uu5e2HBB68YUcWNzLdClyPEOQQ2ZYLMFxwIrbLwI4KeR4344pSaccMLlqdQIBx_l/exec';
+        const webhookUrl = String(env.GOOGLE_SHEETS_WEBHOOK_URL || '').trim();
+        if (!webhookUrl) throw new HttpError(503, 'Email delivery is not configured.');
         const res = await doFetch(webhookUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1036,7 +1063,7 @@ export async function botApi(request, env, ctx) {
     const endpoint = string(d.endpoint, 'Endpoint', 2048, true);
     let parsedUrl;
     try { parsedUrl = new URL(endpoint); } catch { throw new HttpError(400, 'Invalid push endpoint.'); }
-    if (parsedUrl.protocol !== 'https:') throw new HttpError(400, 'Push endpoint must use HTTPS.');
+    if (!isAllowedPushEndpoint(endpoint)) throw new HttpError(400, 'Push endpoint host is not allowed.');
     const p256dh = string(d.keys?.p256dh ?? d.p256dh ?? '', 'p256dh', 512, false);
     const auth = string(d.keys?.auth ?? d.auth ?? '', 'auth', 512, false);
     await stmt(env,

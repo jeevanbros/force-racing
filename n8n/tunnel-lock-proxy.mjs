@@ -4,7 +4,11 @@ import crypto from 'node:crypto';
 const LISTEN_PORT = 5679;
 const TARGET_HOST = '127.0.0.1';
 const TARGET_PORT = 5678;
-const SECRET = process.env.N8N_WEBHOOK_SECRET || 'dP6w7SvqBix35ConXb4MJyAIzrmZkGQR';
+const SECRET = process.env.N8N_WEBHOOK_SECRET || '';
+if (SECRET.length < 16) {
+  console.error('N8N_WEBHOOK_SECRET must be set to at least 16 characters. Refusing to start.');
+  process.exit(1);
+}
 const ALLOWED_PATHS = new Set([
   '/webhook/force-racing-lead',
   '/webhook/force-racing-social-publish'

@@ -101,7 +101,7 @@ export function secure(response, request, { admin = false, env = {} } = {}) {
   }
   copy.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   copy.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
-  if (url.protocol === 'https:') copy.headers.set('Strict-Transport-Security', 'max-age=31536000');
+  if (url.protocol === 'https:') copy.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   if (admin || pathname.startsWith('/api/') || pathname.startsWith('/verify') || pathname.startsWith('/admin') || pathname.endsWith('.html')) {
     copy.headers.set('Cache-Control', 'no-cache, must-revalidate');
   } else if (pathname.startsWith('/assets/') && response.status >= 200 && response.status < 400) {

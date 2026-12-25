@@ -82,11 +82,15 @@ export async function answerCallback(env, callbackQueryId, text = '') {
   } catch { return { ok: false }; }
 }
 
+function escHtml(v) {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 export function buildSettingsCard(config) {
   const gmail = config.gmailEnabled !== false ? '🟢 ACTIVE' : '🔴 DISABLED';
   const forms = config.formsEnabled ? '🟢 ENABLED' : '🔴 DISABLED';
   const campaign = config.campaign?.enabled ? '🟢 ACTIVE' : '🔴 DISABLED';
-  const email = config.contact?.email || 'team.force.racing.kitsw@gmail.com';
+  const email = escHtml(config.contact?.email || 'team.force.racing.kitsw@gmail.com');
 
   const text = 
     `⚙️ <b>FORCE RACING TELEMETRY & CONTROLS</b> 🏁\n` +
@@ -347,7 +351,7 @@ export async function webhook(request, env, ctx) {
     const conf = await settings(env);
     conf.contact.email = commandArgs;
     await saveSettings(env, conf);
-    background(ctx, send(env, chat, `✅ <b>Target alert email updated:</b>\n<code>${commandArgs}</code>\n\nGmail alerts and website inquiries will route here.`));
+    background(ctx, send(env, chat, `✅ <b>Target alert email updated:</b>\n<code>${escHtml(commandArgs)}</code>\n\nGmail alerts and website inquiries will route here.`));
     return json({ ok: true });
   }
 
@@ -360,7 +364,7 @@ export async function webhook(request, env, ctx) {
       `📥 <b>Total Submissions Logged:</b> ${totalSubs?.count || 0}\n` +
       `🏎️ <b>Campaign Mode:</b> ${conf.campaign.enabled ? '🟢 ACTIVE' : '🔴 DISABLED'}\n` +
       `📧 <b>Gmail Dispatch:</b> ${conf.gmailEnabled !== false ? '🟢 ON' : '🔴 OFF'}\n` +
-      `📬 <b>Alert Email:</b> <code>${conf.contact.email}</code>\n` +
+      `📬 <b>Alert Email:</b> <code>${escHtml(conf.contact.email)}</code>\n` +
       `📝 <b>On-Site Forms:</b> ${conf.formsEnabled ? '🟢 OPEN' : '🔴 CLOSED'}`;
     background(ctx, send(env, chat, reply));
     return json({ ok: true });
