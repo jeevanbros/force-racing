@@ -141,7 +141,6 @@ test('notificationText includes reference, fields, answers and honest disclaimer
   assert.match(text, /FR-ABC123/);
   assert.match(text, /Name: Asha/);
   assert.match(text, /Year: 2nd/);
-  assert.match(text, /team confirmation/i);
   assert.ok(!text.includes('Message:'), 'empty fields are omitted');
 });
 

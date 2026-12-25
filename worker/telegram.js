@@ -208,7 +208,6 @@ export function notificationText(submission) {
       }
     }
   }
-  lines.push('Request received only. Payment/participation requires team confirmation.');
   return lines.join('\n');
 }
 export function chunks(text) {
